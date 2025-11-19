@@ -1,0 +1,90 @@
+# OpenTCG Frontend - Cursor AI Rules
+
+## Critical Testing Rules
+
+### 🚨 NEVER MOCK BUSINESS LOGIC - ONLY MOCK INFRASTRUCTURE
+
+**This is the most important rule for testing:**
+
+1. **ALWAYS test real business logic** - Call actual functions, methods, and implementations
+2. **ONLY mock infrastructure** - APIs, databases, external services, browser APIs
+3. **Test behavior, not implementation** - Verify what users see, not internal state
+4. **Mock at boundaries** - Infrastructure layer only, never domain/application layers
+
+### What to Mock ✅
+- HTTP API calls (axios, fetch)
+- Database queries
+- External services (Stripe, Auth0, etc.)
+- Browser APIs (localStorage, fetch, Date.now())
+- Third-party libraries
+
+### What NEVER to Mock ❌
+- Business logic functions
+- Domain entities and services
+- Use cases / custom hooks (test the real hook)
+- Utility functions (formatters, validators)
+- Calculators and transformers
+- Any function YOU wrote that contains business logic
+
+## Examples
+
+### ✅ CORRECT
+```typescript
+// Good: Testing REAL formatter
+import { formatDate } from './formatters';
+it('formats dates correctly', () => {
+  expect(formatDate('1999-01-09')).toContain('January');
+});
+
+// Good: Testing REAL hook with MOCKED API
+import { renderHook } from '@testing-library/react';
+import { useSearchCards } from './useCards';
+import * as cardsApi from './cardsApi';
+
+jest.mock('./cardsApi'); // Mock API only
+
+it('fetches cards', async () => {
+  cardsApi.searchCards.mockResolvedValue(mockData);
+  const { result } = renderHook(() => useSearchCards({ query: 'Pikachu' }));
+  // Testing REAL hook logic with MOCKED API
+});
+```
+
+### ❌ INCORRECT
+```typescript
+// Bad: Mocking business logic
+jest.mock('./formatters', () => ({
+  formatDate: jest.fn(() => 'mocked date'), // WRONG!
+}));
+
+// Bad: Mocking the hook you're testing
+jest.mock('./useCards', () => ({
+  useSearchCards: jest.fn(() => ({ data: mockData })), // WRONG!
+}));
+```
+
+## Testing Hierarchy
+
+1. **Domain Layer (100% coverage)** - NO mocks, pure business logic
+2. **Application Layer (100% coverage)** - Mock APIs only
+3. **Infrastructure Layer (70-80%)** - Mock HTTP clients
+4. **Presentation Layer (70-80%)** - Mock data hooks, test real rendering
+
+## Code Review Requirements
+
+Before approving ANY test code, verify:
+- [ ] Business logic functions are NOT mocked
+- [ ] Custom hooks are NOT mocked in their own tests
+- [ ] Domain entities are NOT mocked
+- [ ] Only infrastructure is mocked (APIs, external services)
+- [ ] Tests call REAL implementations
+- [ ] Tests verify actual behavior, not mocks
+
+## Reference
+
+See `/docs/TESTING-RULES.md` for complete testing guidelines.
+
+---
+
+**"If you mock it, you don't test it. If you don't test it, it will break."**
+

@@ -1,70 +1,344 @@
-# Getting Started with Create React App
+# OpenTCG Frontend
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A modern React TypeScript frontend application for browsing and searching trading card game (TCG) cards. Built with clean architecture principles and best practices.
 
-## Available Scripts
+## 🚀 Features
 
-In the project directory, you can run:
+- **Browse Card Sets**: View and explore different TCG card sets
+- **Search & Filter**: Search cards by name with advanced filtering options
+- **Card Details**: View detailed information about individual cards
+- **Responsive Design**: Mobile-first design that works on all devices
+- **Type-Safe**: Built with TypeScript for enhanced developer experience
+- **Modern Stack**: React 19, React Query, React Router, Zustand, Tailwind CSS
 
-### `npm start`
+## 📋 Prerequisites
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+- Node.js 18+ (currently using v23.11.0)
+- npm 11+
+- OpenTCG Backend API running on `http://localhost:3000`
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## 🛠️ Installation
 
-### `npm test`
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd OpenTCG-Frontend/app
+   ```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+2. **Install dependencies**
+   ```bash
+   npm install --legacy-peer-deps
+   ```
 
-### `npm run build`
+3. **Set up environment variables**
+   
+   Create a `.env.local` file in the `app/` directory:
+   ```env
+   REACT_APP_API_BASE_URL=http://localhost:3000/api/v1
+   REACT_APP_NAME=OpenTCG
+   REACT_APP_ENABLE_ANIMATIONS=true
+   ```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+4. **Start the development server**
+   ```bash
+   npm start
+   ```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+   The app will open at [http://localhost:3000](http://localhost:3000)
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## 📝 Available Scripts
 
-### `npm run eject`
+- `npm start` - Start development server
+- `npm build` - Build for production
+- `npm test` - Run tests in watch mode
+- `npm run lint` - Lint code with ESLint
+- `npm run lint:fix` - Fix linting errors automatically
+- `npm run format` - Format code with Prettier
+- `npm run format:check` - Check code formatting
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+## 🏗️ Architecture
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+This project follows **Clean Architecture** principles with a feature-based structure:
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```
+src/
+├── features/
+│   └── cards/
+│       ├── application/          # Business logic layer
+│       │   ├── hooks/            # React Query hooks
+│       │   └── state/            # Zustand stores
+│       ├── infrastructure/       # External integrations
+│       │   └── api/              # API services
+│       └── presentation/         # UI layer
+│           ├── components/       # React components
+│           └── pages/            # Page components
+├── shared/
+│   ├── api/                      # Base API client
+│   ├── components/               # Reusable components
+│   ├── constants/                # App constants
+│   ├── state/                    # Global stores
+│   ├── types/                    # Shared types
+│   └── utils/                    # Utility functions
+├── assets/                       # Static assets
+├── config/                       # App configuration
+├── styles/                       # Global styles
+└── types/                        # TypeScript types
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+### Key Design Principles
 
-## Learn More
+1. **Feature-Based Organization**: Code is organized by feature (e.g., cards), not by technical type
+2. **Separation of Concerns**: Clear boundaries between UI, business logic, and data access
+3. **Dependency Direction**: Outer layers depend on inner layers (presentation → application → infrastructure)
+4. **Type Safety**: Comprehensive TypeScript types for all entities and APIs
+5. **Testability**: All business logic is isolated and testable
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## 🎨 Tech Stack
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+### Core
+- **React 19** - UI library
+- **TypeScript** - Type safety
+- **React Router v6** - Client-side routing
+- **@tanstack/react-query** - Server state management
+- **Zustand** - Client state management
+- **Axios** - HTTP client
 
-### Code Splitting
+### Styling
+- **Tailwind CSS** - Utility-first CSS framework
+- **CSS Modules** - Component-scoped styles
+- **PostCSS** - CSS processing
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+### Development
+- **ESLint** - Code linting
+- **Prettier** - Code formatting
+- **Jest** - Testing framework
+- **React Testing Library** - Component testing
 
-### Analyzing the Bundle Size
+## 🔌 API Integration
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+The frontend connects to the OpenTCG Backend API:
 
-### Making a Progressive Web App
+**Base URL**: `http://localhost:3000/api/v1`
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+### Key Endpoints
 
-### Advanced Configuration
+```typescript
+// Search cards
+GET /cards/search?query=pikachu&cardType=POKEMON&limit=50
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+// Get card by ID
+GET /cards/:cardId
 
-### Deployment
+// Get cards from set
+GET /cards/sets/:author/:setName/v:version
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+// List all sets
+GET /cards/sets
 
-### `npm run build` fails to minify
+// Load card sets (admin)
+POST /cards/load
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+See the [API Documentation](../../docs/API.md) for complete details.
+
+## 🎯 Key Features
+
+### Type System
+
+All entities are strongly typed:
+
+```typescript
+import { CardDetail, CardType, PokemonType, Rarity } from '@/types';
+
+const card: CardDetail = {
+  cardId: 'pokemon-base-set-v1.0-pikachu-25',
+  name: 'Pikachu',
+  cardType: CardType.POKEMON,
+  pokemonType: PokemonType.LIGHTNING,
+  rarity: Rarity.COMMON,
+  hp: 60,
+  // ... more properties
+};
+```
+
+### Data Fetching with React Query
+
+```typescript
+import { useSearchCards } from '@/features/cards/application/hooks';
+
+const { data, isLoading, error } = useSearchCards({
+  query: 'Pikachu',
+  cardType: CardType.POKEMON,
+  limit: 50,
+});
+```
+
+### State Management with Zustand
+
+```typescript
+import { useSearchStore } from '@/features/cards/application/state/searchStore';
+
+const { filters, setFilters, clearFilters } = useSearchStore();
+```
+
+## 🧪 Testing
+
+### Run Tests
+
+```bash
+# Run tests in watch mode
+npm test
+
+# Run tests once
+npm test -- --watchAll=false
+
+# Run tests with coverage
+npm test -- --coverage
+```
+
+### Test Structure
+
+Tests are co-located with the code they test:
+
+```
+src/
+├── shared/
+│   └── utils/
+│       ├── formatters.ts
+│       ├── formatters.test.ts       # Unit tests
+│       ├── validators.ts
+│       └── validators.test.ts
+```
+
+### Test Utilities
+
+Use the custom render function for testing components:
+
+```typescript
+import { renderWithProviders, createMockCard } from '@/shared/utils/test-utils';
+
+test('renders card item', () => {
+  const mockCard = createMockCard();
+  const { getByText } = renderWithProviders(<CardItem card={mockCard} />);
+  expect(getByText(mockCard.name)).toBeInTheDocument();
+});
+```
+
+## 🎨 Styling
+
+### Tailwind CSS
+
+The project uses Tailwind CSS with custom configuration:
+
+```typescript
+// Custom type colors
+<div className="bg-type-fire text-white">Fire Type</div>
+
+// Custom rarity colors
+<span className="text-rarity-rare-holo">Rare Holo</span>
+
+// Responsive grid
+<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+```
+
+### CSS Custom Properties
+
+Global CSS variables are defined in `src/styles/variables.css`:
+
+```css
+:root {
+  --color-type-fire: #f08030;
+  --spacing-md: 1rem;
+  --radius-lg: 0.75rem;
+}
+```
+
+## 🚧 Development Guidelines
+
+### Adding a New Feature
+
+1. Create feature folder in `src/features/`
+2. Add application layer (hooks, state)
+3. Add infrastructure layer (API services)
+4. Add presentation layer (components, pages)
+5. Write tests for business logic
+6. Update types if needed
+
+### Code Style
+
+- Use TypeScript for all new files
+- Follow ESLint rules (run `npm run lint`)
+- Format code with Prettier (run `npm run format`)
+- Write tests for business logic (aim for 80%+ coverage)
+- Use functional components with hooks
+- Extract business logic into custom hooks
+
+### Commit Conventions
+
+```bash
+feat(cards): add card search functionality
+fix(api): resolve card fetch error
+test(utils): add formatter tests
+docs(readme): update installation instructions
+style(cards): update card grid spacing
+refactor(api): simplify error handling
+```
+
+## 🔧 Troubleshooting
+
+### TypeScript Errors
+
+```bash
+# Clear TypeScript cache
+rm -rf node_modules/.cache
+```
+
+### Dependency Issues
+
+```bash
+# Clean install
+rm -rf node_modules package-lock.json
+npm install --legacy-peer-deps
+```
+
+### API Connection Issues
+
+1. Ensure backend is running on `http://localhost:3000`
+2. Check `.env.local` has correct `REACT_APP_API_BASE_URL`
+3. Check browser console for CORS errors
+
+## 📚 Additional Resources
+
+- [OpenTCG Backend Repository](../../)
+- [API Documentation](../../docs/API.md)
+- [Frontend Application Guide](../../docs/FRONTEND-APP.md)
+- [Component Guide](../../docs/COMPONENT-GUIDE.md)
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'feat: add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+### PR Checklist
+
+- [ ] Tests pass (`npm test`)
+- [ ] Linting passes (`npm run lint`)
+- [ ] Code is formatted (`npm run format`)
+- [ ] TypeScript compiles without errors
+- [ ] Tests written for new features
+- [ ] Documentation updated if needed
+
+## 📄 License
+
+This project is open source.
+
+## 👥 Authors
+
+OpenTCG Community
+
+---
+
+**Happy Coding! 🎮✨**

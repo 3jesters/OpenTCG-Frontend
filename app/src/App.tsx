@@ -1,0 +1,66 @@
+import React from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { ROUTE_PATTERNS } from './shared/constants';
+import {
+  HomePage,
+  SetBrowserPage,
+  SetDetailPage,
+  CardDetailPage,
+  SearchPage,
+  LoadSetPage,
+  NotFoundPage,
+  ApiTestPage,
+} from './features/cards/presentation/pages';
+
+function App() {
+  return (
+    <BrowserRouter>
+      <div className="min-h-screen bg-gray-50">
+        {/* Header/Navigation can be added here */}
+        <header className="bg-white shadow-sm border-b border-gray-200">
+          <div className="container mx-auto px-4 py-4">
+            <nav className="flex items-center justify-between">
+              <a href="/" className="text-2xl font-bold text-blue-600">
+                OpenTCG
+              </a>
+              <div className="flex gap-4">
+                <a href="/" className="text-gray-700 hover:text-blue-600 transition-colors">
+                  Home
+                </a>
+                <a href="/sets" className="text-gray-700 hover:text-blue-600 transition-colors">
+                  Browse Sets
+                </a>
+                <a href="/search" className="text-gray-700 hover:text-blue-600 transition-colors">
+                  Search
+                </a>
+              </div>
+            </nav>
+          </div>
+        </header>
+
+        {/* Main content */}
+              <main className="pb-8">
+                <Routes>
+                  <Route path={ROUTE_PATTERNS.HOME} element={<HomePage />} />
+                  <Route path={ROUTE_PATTERNS.SETS} element={<SetBrowserPage />} />
+                  <Route path={ROUTE_PATTERNS.SET_DETAIL} element={<SetDetailPage />} />
+                  <Route path={ROUTE_PATTERNS.CARD_DETAIL} element={<CardDetailPage />} />
+                  <Route path={ROUTE_PATTERNS.SEARCH} element={<SearchPage />} />
+                  <Route path={ROUTE_PATTERNS.ADMIN_LOAD} element={<LoadSetPage />} />
+                  <Route path="/api-test" element={<ApiTestPage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </main>
+
+        {/* Footer can be added here */}
+        <footer className="bg-white border-t border-gray-200 mt-auto">
+          <div className="container mx-auto px-4 py-6 text-center text-gray-600 text-sm">
+            <p>OpenTCG Frontend © 2024</p>
+          </div>
+        </footer>
+      </div>
+    </BrowserRouter>
+  );
+}
+
+export default App;

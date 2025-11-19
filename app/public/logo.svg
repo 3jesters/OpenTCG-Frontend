@@ -1,0 +1,40 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background gradient -->
+  <defs>
+    <linearGradient id="cardGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#2563eb;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1d4ed8;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="shineGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#60a5fa;stop-opacity:0.3" />
+      <stop offset="50%" style="stop-color:#93c5fd;stop-opacity:0.5" />
+      <stop offset="100%" style="stop-color:#60a5fa;stop-opacity:0.3" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Main card shape -->
+  <rect x="96" y="64" width="320" height="384" rx="24" fill="url(#cardGradient)" />
+  
+  <!-- Card border/outline -->
+  <rect x="96" y="64" width="320" height="384" rx="24" fill="none" stroke="#1e40af" stroke-width="8" />
+  
+  <!-- Inner card details -->
+  <rect x="128" y="96" width="256" height="320" rx="16" fill="rgba(255,255,255,0.1)" />
+  
+  <!-- Holographic shine effect -->
+  <path d="M 128 96 Q 256 180 384 96 L 384 150 Q 256 234 128 150 Z" fill="url(#shineGradient)" opacity="0.6" />
+  
+  <!-- Card symbol/icon in center -->
+  <circle cx="256" cy="256" r="64" fill="rgba(255,255,255,0.2)" />
+  <circle cx="256" cy="256" r="56" fill="none" stroke="white" stroke-width="4" />
+  
+  <!-- Star/sparkle in center -->
+  <path d="M 256 216 L 266 246 L 296 256 L 266 266 L 256 296 L 246 266 L 216 256 L 246 246 Z" fill="white" />
+  
+  <!-- Small decorative stars -->
+  <path d="M 180 160 L 185 170 L 195 175 L 185 180 L 180 190 L 175 180 L 165 175 L 175 170 Z" fill="#93c5fd" />
+  <path d="M 332 160 L 337 170 L 347 175 L 337 180 L 332 190 L 327 180 L 317 175 L 327 170 Z" fill="#93c5fd" />
+  <path d="M 180 350 L 185 360 L 195 365 L 185 370 L 180 380 L 175 370 L 165 365 L 175 360 Z" fill="#93c5fd" />
+  <path d="M 332 350 L 337 360 L 347 365 L 337 370 L 332 380 L 327 370 L 317 365 L 327 360 Z" fill="#93c5fd" />
+</svg>
+

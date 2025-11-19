@@ -1,0 +1,30 @@
+/**
+ * OpenTCG Frontend - Route Constants
+ * Application route paths
+ */
+
+/**
+ * Application routes
+ */
+export const ROUTES = {
+  HOME: '/',
+  SETS: '/sets',
+  SET_DETAIL: (author: string, setName: string, version: string) =>
+    `/sets/${author}/${encodeURIComponent(setName)}/${version}`,
+  CARD_DETAIL: (cardId: string) => `/cards/${cardId}`,
+  SEARCH: '/search',
+  ADMIN_LOAD: '/admin/load',
+} as const;
+
+/**
+ * Route path patterns (for React Router)
+ */
+export const ROUTE_PATTERNS = {
+  HOME: '/',
+  SETS: '/sets',
+  SET_DETAIL: '/sets/:author/:setName/:version',
+  CARD_DETAIL: '/cards/:cardId',
+  SEARCH: '/search',
+  ADMIN_LOAD: '/admin/load',
+} as const;
+
