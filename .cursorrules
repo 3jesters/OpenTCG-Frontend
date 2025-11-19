@@ -1,0 +1,965 @@
+# OpenTCG Frontend - React Project Rules
+
+## Project Overview
+This is an open-source React **frontend** application for the OpenTCG trading card game. It serves as the client interface to browse, search, and display trading card collections, with future plans to include game mechanics. The app follows modern React best practices, clean architecture principles, and test-driven development.
+
+## Purpose & Features
+
+### Current Scope
+- Browse and display card collections from various sets (Pokémon Base Set, etc.)
+- Search and filter cards by name, type, rarity, and attributes
+- View detailed card information (stats, abilities, images, metadata)
+- Organize and catalog cards from different authors and versions
+- Responsive and accessible UI for card enthusiasts
+
+### Future Scope
+- Game mechanics and gameplay features
+- Deck building and management
+- Card collection tracking
+- Multiplayer game functionality
+- Real-time game state management
+
+## Architecture Principles
+
+### Frontend Clean Architecture
+Adapt clean architecture for React following these layers:
+
+```
+src/
+├── features/                    # Feature-based organization
+│   └── [feature-name]/
+│       ├── domain/              # Business logic & entities
+│       │   ├── entities/        # Domain models (Card, Deck, Player)
+│       │   ├── types/           # TypeScript types/interfaces
+│       │   └── rules/           # Business rules & validation
+│       ├── application/         # Use cases & orchestration
+│       │   ├── hooks/           # Custom React hooks (use cases)
+│       │   ├── services/        # API services (interfaces)
+│       │   └── state/           # State management (context/zustand)
+│       ├── infrastructure/      # External integrations
+│       │   ├── api/             # API clients & implementations
+│       │   ├── storage/         # LocalStorage, IndexedDB
+│       │   └── mappers/         # DTO to domain model mappers
+│       └── presentation/        # UI Components
+│           ├── components/      # Feature-specific components
+│           │   ├── ComponentName/
+│           │   │   ├── ComponentName.jsx
+│           │   │   ├── ComponentName.test.jsx
+│           │   │   ├── ComponentName.module.css
+│           │   │   └── index.js
+│           ├── pages/           # Page components
+│           └── styles/          # Feature-specific styles
+├── shared/
+│   ├── components/              # Reusable UI components
+│   │   ├── Button/
+│   │   ├── Card/
+│   │   ├── Modal/
+│   │   └── ...
+│   ├── hooks/                   # Shared custom hooks
+│   ├── utils/                   # Utility functions
+│   ├── constants/               # App-wide constants
+│   ├── types/                   # Shared TypeScript types
+│   └── api/                     # Base API client
+├── assets/                      # Images, fonts, icons
+├── styles/                      # Global styles, themes, variables
+└── config/                      # App configuration
+
+```
+
+### Key Principles
+1. **Feature-based structure**: Organize by domain features (cards, decks, game, etc.), not by technical type
+2. **Separation of concerns**: UI components are dumb, business logic in hooks/services
+3. **Dependency direction**: UI depends on hooks, hooks depend on services, services depend on domain
+4. **Single Responsibility**: Each component/hook/service has one clear purpose
+5. **Testability**: All business logic must be easily testable
+6. **Reusability**: Shared components in `shared/`, feature-specific in features
+
+## React Best Practices
+
+### Component Design
+- **Always use functional components** with hooks (no class components)
+- Keep components small (max 150 lines)
+- One component per file
+- Use composition over inheritance
+- Props should be explicit and typed
+- Avoid prop drilling (use context or state management)
+- Use React.memo() for expensive components
+- Extract complex logic into custom hooks
+
+### Component Structure Pattern
+```javascript
+// ComponentName.jsx
+import React, { useState, useEffect } from 'react';
+import PropTypes from 'prop-types';
+import styles from './ComponentName.module.css';
+
+/**
+ * Brief description of what this component does
+ * @param {Object} props - Component props
+ * @param {string} props.title - Description
+ */
+export const ComponentName = ({ title, onAction }) => {
+  // 1. Hooks (state, effects, custom hooks)
+  const [state, setState] = useState(null);
+  const { data, loading } = useCustomHook();
+  
+  // 2. Event handlers
+  const handleClick = () => {
+    // logic
+    onAction?.();
+  };
+  
+  // 3. Effects
+  useEffect(() => {
+    // side effects
+  }, []);
+  
+  // 4. Render helpers (if needed)
+  const renderSection = () => {
+    // complex rendering logic
+  };
+  
+  // 5. Early returns
+  if (loading) return <div>Loading...</div>;
+  if (!data) return null;
+  
+  // 6. Main render
+  return (
+    <div className={styles.container}>
+      <h1>{title}</h1>
+      {renderSection()}
+    </div>
+  );
+};
+
+ComponentName.propTypes = {
+  title: PropTypes.string.isRequired,
+  onAction: PropTypes.func,
+};
+
+ComponentName.defaultProps = {
+  onAction: null,
+};
+
+export default ComponentName;
+```
+
+### Hooks Guidelines
+- **Built-in hooks order**: useState, useReducer, useContext, useEffect, useCallback, useMemo, useRef
+- Custom hooks MUST start with "use"
+- Extract repeated logic into custom hooks
+- Keep hooks focused (single responsibility)
+- Return clear interfaces from custom hooks
+
+### Custom Hook Pattern
+```javascript
+// useCardSearch.js
+import { useState, useEffect } from 'react';
+import { cardService } from '../infrastructure/api/cardService';
+
+/**
+ * Custom hook for searching cards
+ * @param {string} query - Search query
+ * @param {Object} filters - Filter options
+ * @returns {Object} { cards, loading, error, refetch }
+ */
+export const useCardSearch = (query, filters = {}) => {
+  const [cards, setCards] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const searchCards = async () => {
+      setLoading(true);
+      setError(null);
+      
+      try {
+        const results = await cardService.search(query, filters);
+        setCards(results);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (query) {
+      searchCards();
+    }
+  }, [query, JSON.stringify(filters)]);
+
+  const refetch = () => {
+    // refetch logic
+  };
+
+  return { cards, loading, error, refetch };
+};
+```
+
+## State Management
+
+### State Management Strategy
+- **Local state**: useState for component-specific state
+- **Shared state within feature**: React Context
+- **Global app state**: Context API or Zustand (prefer Zustand for complex state)
+- **Server state**: React Query or SWR (cache, refetch, sync)
+- **Form state**: React Hook Form
+- **Future game state**: Consider Redux Toolkit or Zustand for complex game mechanics
+
+### Context Pattern
+```javascript
+// features/cards/application/state/CardContext.jsx
+import React, { createContext, useContext, useReducer } from 'react';
+
+const CardContext = createContext();
+
+const cardReducer = (state, action) => {
+  switch (action.type) {
+    case 'SET_CARDS':
+      return { ...state, cards: action.payload };
+    case 'SET_FILTER':
+      return { ...state, filter: action.payload };
+    default:
+      return state;
+  }
+};
+
+export const CardProvider = ({ children }) => {
+  const [state, dispatch] = useReducer(cardReducer, {
+    cards: [],
+    filter: {},
+  });
+
+  const value = {
+    cards: state.cards,
+    filter: state.filter,
+    setCards: (cards) => dispatch({ type: 'SET_CARDS', payload: cards }),
+    setFilter: (filter) => dispatch({ type: 'SET_FILTER', payload: filter }),
+  };
+
+  return <CardContext.Provider value={value}>{children}</CardContext.Provider>;
+};
+
+export const useCards = () => {
+  const context = useContext(CardContext);
+  if (!context) {
+    throw new Error('useCards must be used within CardProvider');
+  }
+  return context;
+};
+```
+
+## API Integration
+
+### Service Layer Pattern
+- All API calls go through service layer
+- Services implement interfaces defined in domain
+- Use axios or fetch with proper error handling
+- Centralize API configuration (base URL, headers, interceptors)
+- Map API responses to domain models using mappers
+
+### API Service Example
+```javascript
+// features/cards/infrastructure/api/cardService.js
+import { apiClient } from '@/shared/api/apiClient';
+import { CardMapper } from './mappers/CardMapper';
+
+class CardService {
+  async getCardSets() {
+    try {
+      const response = await apiClient.get('/card-sets');
+      return response.data.map(CardMapper.toDomain);
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
+
+  async searchCards(query, filters = {}) {
+    try {
+      const response = await apiClient.get('/cards/search', {
+        params: { q: query, ...filters },
+      });
+      return response.data.map(CardMapper.toDomain);
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
+
+  async getCardById(id) {
+    try {
+      const response = await apiClient.get(`/cards/${id}`);
+      return CardMapper.toDomain(response.data);
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
+
+  handleError(error) {
+    if (error.response) {
+      // API error response
+      return new Error(error.response.data.message || 'An error occurred');
+    }
+    if (error.request) {
+      // Network error
+      return new Error('Network error. Please check your connection.');
+    }
+    return error;
+  }
+}
+
+export const cardService = new CardService();
+```
+
+### Mapper Pattern
+```javascript
+// features/cards/infrastructure/api/mappers/CardMapper.js
+export class CardMapper {
+  /**
+   * Maps API DTO to domain Card entity
+   */
+  static toDomain(dto) {
+    return {
+      id: dto.id,
+      name: dto.name,
+      type: dto.type,
+      rarity: dto.rarity,
+      imageUrl: dto.image_url, // snake_case to camelCase
+      stats: {
+        hp: dto.hp,
+        attack: dto.attack,
+        defense: dto.defense,
+      },
+      abilities: dto.abilities?.map(this.abilityToDomain) || [],
+      set: dto.set_name,
+      setId: dto.set_id,
+      author: dto.author,
+      createdAt: new Date(dto.created_at),
+    };
+  }
+
+  static abilityToDomain(abilityDto) {
+    return {
+      name: abilityDto.name,
+      description: abilityDto.description,
+      cost: abilityDto.cost,
+    };
+  }
+
+  /**
+   * Maps domain Card entity to API DTO (for POST/PUT)
+   */
+  static toDto(card) {
+    return {
+      name: card.name,
+      type: card.type,
+      rarity: card.rarity,
+      image_url: card.imageUrl,
+      hp: card.stats.hp,
+      attack: card.stats.attack,
+      defense: card.stats.defense,
+      abilities: card.abilities,
+      set_id: card.setId,
+    };
+  }
+}
+```
+
+## Domain Models & Types
+
+### Domain Entity Pattern
+```javascript
+// features/cards/domain/entities/Card.js
+export class Card {
+  constructor({
+    id,
+    name,
+    type,
+    rarity,
+    imageUrl,
+    stats,
+    abilities = [],
+    set,
+    setId,
+    author,
+    createdAt,
+  }) {
+    this.id = id;
+    this.name = name;
+    this.type = type;
+    this.rarity = rarity;
+    this.imageUrl = imageUrl;
+    this.stats = stats;
+    this.abilities = abilities;
+    this.set = set;
+    this.setId = setId;
+    this.author = author;
+    this.createdAt = createdAt;
+  }
+
+  // Business logic methods
+  isRare() {
+    return this.rarity === 'rare' || this.rarity === 'ultra-rare';
+  }
+
+  getTotalPower() {
+    return this.stats.hp + this.stats.attack + this.stats.defense;
+  }
+
+  canUseAbility(abilityName) {
+    return this.abilities.some(ability => ability.name === abilityName);
+  }
+
+  static create(data) {
+    // Factory method with validation
+    if (!data.name || !data.type) {
+      throw new Error('Card must have name and type');
+    }
+    return new Card(data);
+  }
+}
+```
+
+### TypeScript Types (when using TypeScript)
+```typescript
+// features/cards/domain/types/card.types.ts
+export type CardType = 'pokemon' | 'trainer' | 'energy';
+export type CardRarity = 'common' | 'uncommon' | 'rare' | 'ultra-rare';
+
+export interface CardStats {
+  hp: number;
+  attack: number;
+  defense: number;
+}
+
+export interface CardAbility {
+  name: string;
+  description: string;
+  cost: string;
+}
+
+export interface Card {
+  id: string;
+  name: string;
+  type: CardType;
+  rarity: CardRarity;
+  imageUrl: string;
+  stats: CardStats;
+  abilities: CardAbility[];
+  set: string;
+  setId: string;
+  author: string;
+  createdAt: Date;
+}
+```
+
+## Testing Standards (TDD for Frontend)
+
+### Test-Driven Development
+- Write tests BEFORE implementation (Red-Green-Refactor)
+- Test user behavior, not implementation details
+- Use React Testing Library (avoid Enzyme)
+- Mock API calls and external dependencies
+- Test accessibility
+
+### Test Coverage Requirements
+- **Component tests**: Minimum 80% coverage
+- **Hook tests**: 100% coverage (all business logic)
+- **Utility functions**: 100% coverage
+- **Integration tests**: Critical user flows
+- **E2E tests** (optional): Key user journeys with Cypress/Playwright
+
+### Testing Best Practices
+- Test behavior, not implementation
+- Use semantic queries (getByRole, getByLabelText)
+- Avoid testing internal state
+- Mock external dependencies (APIs, services)
+- Use user-event for interactions (not fireEvent)
+- Test loading states, error states, and success states
+- Test accessibility (screen readers, keyboard navigation)
+
+### Component Test Pattern
+```javascript
+// ComponentName.test.jsx
+import React from 'react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { CardList } from './CardList';
+import { cardService } from '@/features/cards/infrastructure/api/cardService';
+
+// Mock dependencies
+jest.mock('@/features/cards/infrastructure/api/cardService');
+
+describe('CardList', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should display loading state while fetching cards', () => {
+    cardService.getCards.mockReturnValue(new Promise(() => {}));
+    
+    render(<CardList />);
+    
+    expect(screen.getByText(/loading/i)).toBeInTheDocument();
+  });
+
+  it('should display cards when fetch succeeds', async () => {
+    const mockCards = [
+      { id: '1', name: 'Pikachu', type: 'pokemon' },
+      { id: '2', name: 'Charizard', type: 'pokemon' },
+    ];
+    cardService.getCards.mockResolvedValue(mockCards);
+    
+    render(<CardList />);
+    
+    await waitFor(() => {
+      expect(screen.getByText('Pikachu')).toBeInTheDocument();
+      expect(screen.getByText('Charizard')).toBeInTheDocument();
+    });
+  });
+
+  it('should display error message when fetch fails', async () => {
+    cardService.getCards.mockRejectedValue(new Error('Network error'));
+    
+    render(<CardList />);
+    
+    await waitFor(() => {
+      expect(screen.getByText(/network error/i)).toBeInTheDocument();
+    });
+  });
+
+  it('should filter cards when user types in search', async () => {
+    const user = userEvent.setup();
+    const mockCards = [
+      { id: '1', name: 'Pikachu', type: 'pokemon' },
+      { id: '2', name: 'Charizard', type: 'pokemon' },
+    ];
+    cardService.getCards.mockResolvedValue(mockCards);
+    
+    render(<CardList />);
+    
+    const searchInput = screen.getByRole('searchbox');
+    await user.type(searchInput, 'Pika');
+    
+    await waitFor(() => {
+      expect(screen.getByText('Pikachu')).toBeInTheDocument();
+      expect(screen.queryByText('Charizard')).not.toBeInTheDocument();
+    });
+  });
+});
+```
+
+### Hook Test Pattern
+```javascript
+// useCardSearch.test.js
+import { renderHook, waitFor } from '@testing-library/react';
+import { useCardSearch } from './useCardSearch';
+import { cardService } from '../infrastructure/api/cardService';
+
+jest.mock('../infrastructure/api/cardService');
+
+describe('useCardSearch', () => {
+  it('should return cards when search succeeds', async () => {
+    const mockCards = [{ id: '1', name: 'Pikachu' }];
+    cardService.search.mockResolvedValue(mockCards);
+    
+    const { result } = renderHook(() => useCardSearch('Pikachu'));
+    
+    expect(result.current.loading).toBe(true);
+    
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+      expect(result.current.cards).toEqual(mockCards);
+      expect(result.current.error).toBe(null);
+    });
+  });
+
+  it('should return error when search fails', async () => {
+    cardService.search.mockRejectedValue(new Error('API Error'));
+    
+    const { result } = renderHook(() => useCardSearch('Pikachu'));
+    
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+      expect(result.current.error).toBe('API Error');
+      expect(result.current.cards).toEqual([]);
+    });
+  });
+});
+```
+
+## Styling Guidelines
+
+### Styling Strategy
+- **CSS Modules**: For component-specific styles (prevents global conflicts)
+- **Global styles**: In `src/styles/` for reset, variables, themes
+- **CSS Variables**: For theming (colors, spacing, typography)
+- **No inline styles**: Except for dynamic values
+- **Mobile-first**: Design for mobile, enhance for desktop
+- **BEM naming** (within CSS modules): `.block__element--modifier`
+
+### CSS Module Pattern
+```css
+/* ComponentName.module.css */
+.container {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-md);
+}
+
+.title {
+  font-size: var(--font-size-lg);
+  color: var(--color-primary);
+  margin-bottom: var(--spacing-sm);
+}
+
+.card {
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.2s;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+}
+
+.card--selected {
+  border: 2px solid var(--color-primary);
+}
+```
+
+### Theme Variables
+```css
+/* src/styles/variables.css */
+:root {
+  /* Colors */
+  --color-primary: #ff0000;
+  --color-secondary: #0000ff;
+  --color-background: #ffffff;
+  --color-text: #333333;
+  --color-error: #ff4444;
+  
+  /* Spacing */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  
+  /* Typography */
+  --font-family: 'Inter', sans-serif;
+  --font-size-sm: 12px;
+  --font-size-md: 16px;
+  --font-size-lg: 20px;
+  --font-size-xl: 24px;
+  
+  /* Border radius */
+  --border-radius: 8px;
+  --border-radius-sm: 4px;
+  --border-radius-lg: 12px;
+  
+  /* Shadows */
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.1);
+  --shadow-modal: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+```
+
+## Performance Optimization
+
+### Performance Best Practices
+- **Code splitting**: Use React.lazy() and Suspense for route-based splitting
+- **Memoization**: Use React.memo() for expensive components
+- **useCallback**: Memoize event handlers passed to children
+- **useMemo**: Memoize expensive computations
+- **Virtualization**: Use react-window for large lists (card collections)
+- **Image optimization**: Lazy load images, use srcset, WebP format
+- **Bundle optimization**: Tree shaking, minimize dependencies
+- **Avoid premature optimization**: Profile first, optimize bottlenecks
+
+### Example Optimizations
+```javascript
+// Code splitting
+const CardDetail = React.lazy(() => import('./features/cards/presentation/pages/CardDetail'));
+
+// Memoization
+const CardListItem = React.memo(({ card, onClick }) => {
+  return (
+    <div onClick={() => onClick(card.id)}>
+      {card.name}
+    </div>
+  );
+});
+
+// useCallback for event handlers
+const CardList = ({ cards }) => {
+  const handleCardClick = useCallback((cardId) => {
+    // handle click
+  }, []);
+
+  return cards.map(card => (
+    <CardListItem key={card.id} card={card} onClick={handleCardClick} />
+  ));
+};
+
+// useMemo for expensive computations
+const filteredCards = useMemo(() => {
+  return cards.filter(card => 
+    card.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+}, [cards, searchQuery]);
+```
+
+## Accessibility (a11y)
+
+### Accessibility Requirements
+- Use semantic HTML (button, nav, main, aside, etc.)
+- Provide alt text for all images
+- Ensure keyboard navigation works
+- Maintain proper heading hierarchy (h1 → h6)
+- Use ARIA labels when semantic HTML isn't enough
+- Ensure sufficient color contrast (WCAG AA minimum)
+- Support screen readers
+- Test with keyboard only
+- Test with screen reader (NVDA, JAWS, VoiceOver)
+
+### Accessibility Examples
+```javascript
+// Good: semantic button with accessible label
+<button onClick={handleClick} aria-label="Add card to deck">
+  <PlusIcon />
+</button>
+
+// Good: accessible card component
+<article aria-labelledby={`card-${card.id}`}>
+  <img src={card.imageUrl} alt={card.name} />
+  <h3 id={`card-${card.id}`}>{card.name}</h3>
+  <p>{card.description}</p>
+</article>
+
+// Good: accessible navigation
+<nav aria-label="Main navigation">
+  <ul>
+    <li><a href="/cards">Cards</a></li>
+    <li><a href="/decks">Decks</a></li>
+  </ul>
+</nav>
+```
+
+## Error Handling
+
+### Error Handling Strategy
+- Use Error Boundaries for component errors
+- Display user-friendly error messages
+- Log errors to monitoring service (Sentry, LogRocket)
+- Provide retry mechanisms for failed API calls
+- Handle loading and error states consistently
+
+### Error Boundary Pattern
+```javascript
+// shared/components/ErrorBoundary/ErrorBoundary.jsx
+import React from 'react';
+
+export class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error('Error caught by boundary:', error, errorInfo);
+    // Log to error monitoring service
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div role="alert">
+          <h2>Something went wrong</h2>
+          <button onClick={() => this.setState({ hasError: false })}>
+            Try again
+          </button>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+```
+
+## Code Quality Standards
+
+### General Guidelines
+- Use ESLint and Prettier (configured with react-app preset)
+- Follow Airbnb JavaScript Style Guide (with React specifics)
+- Keep functions small (max 20 lines)
+- Use meaningful variable names (descriptive, not abbreviated)
+- Avoid magic numbers (use named constants)
+- Maximum cyclomatic complexity: 10
+- Write comments only when code can't be self-explanatory
+- Use JSDoc for complex functions
+- Prefer const over let, avoid var
+- Use destructuring for props and objects
+
+### Naming Conventions
+- **Components**: PascalCase (CardList, CardDetail)
+- **Files**: PascalCase for components (CardList.jsx), camelCase for utilities (cardUtils.js)
+- **Variables/Functions**: camelCase (cardData, handleClick)
+- **Constants**: UPPER_SNAKE_CASE (API_BASE_URL, MAX_CARDS)
+- **CSS Modules**: camelCase (.cardContainer, .titleText)
+- **Custom Hooks**: start with "use" (useCardSearch, useAuth)
+- **Boolean variables**: start with "is", "has", "should" (isLoading, hasError)
+
+## Git Workflow
+
+### Commit Standards
+- Use conventional commits: `type(scope): description`
+- Types: feat, fix, docs, style, refactor, test, chore, perf
+- Keep commits atomic and focused
+- Write clear commit messages
+
+### Examples
+```
+feat(cards): add card search functionality
+fix(deck): resolve card duplication issue
+test(cards): add tests for CardList component
+refactor(api): simplify error handling in cardService
+style(cards): update card layout spacing
+docs(readme): update setup instructions
+```
+
+### Branching
+- main: production-ready code
+- develop: integration branch
+- feature/*: new features
+- fix/*: bug fixes
+- refactor/*: code refactoring
+
+## Environment Configuration
+
+### Environment Variables
+- Use .env files for configuration
+- Never commit secrets or API keys
+- Provide .env.example template
+- Use REACT_APP_ prefix for custom variables
+
+```bash
+# .env.example
+REACT_APP_API_BASE_URL=http://localhost:3000/api/v1
+REACT_APP_ENVIRONMENT=development
+REACT_APP_ENABLE_ANALYTICS=false
+```
+
+## Future Considerations (Game Mechanics)
+
+### Planning for Game Features
+- **State management**: Plan for complex game state (consider Redux Toolkit or Zustand)
+- **Real-time features**: WebSocket integration for multiplayer
+- **Game engine**: Separate game logic from UI (in domain layer)
+- **Animation**: Consider react-spring or framer-motion for card animations
+- **Offline support**: Service workers, IndexedDB for offline play
+- **Performance**: Optimize for 60fps animations and smooth interactions
+
+### Game Architecture Preview
+```
+src/
+├── features/
+│   ├── game/
+│   │   ├── domain/
+│   │   │   ├── entities/
+│   │   │   │   ├── GameState.js
+│   │   │   │   ├── Player.js
+│   │   │   │   └── Deck.js
+│   │   │   ├── rules/
+│   │   │   │   ├── gameRules.js
+│   │   │   │   └── turnPhases.js
+│   │   │   └── engine/
+│   │   │       └── GameEngine.js
+│   │   ├── application/
+│   │   │   ├── hooks/
+│   │   │   │   └── useGameState.js
+│   │   │   └── state/
+│   │   │       └── gameStore.js
+│   │   └── presentation/
+│   │       └── components/
+│   │           ├── GameBoard/
+│   │           └── PlayerHand/
+```
+
+## Open Source Best Practices
+
+### Contribution Guidelines
+- Keep PRs small and focused
+- Write clear PR descriptions
+- Include tests with every feature/fix
+- Update documentation when needed
+- Be responsive to code review feedback
+
+## Quick Reference Checklist
+
+Before committing code, verify:
+- [ ] Tests written and passing (TDD)
+- [ ] Component follows single responsibility
+- [ ] Business logic extracted to hooks/services
+- [ ] API calls go through service layer
+- [ ] Loading and error states handled
+- [ ] Accessibility considered (semantic HTML, ARIA)
+- [ ] Responsive design works on mobile
+- [ ] CSS Modules used for styling
+- [ ] Props validated (PropTypes or TypeScript)
+- [ ] No console.log or debugging code
+- [ ] ESLint and Prettier passing
+- [ ] Meaningful variable names
+- [ ] Comments only where necessary
+- [ ] Conventional commit message prepared
+
+## AI Assistant Guidelines
+
+When helping with this React project:
+1. Always use functional components with hooks
+2. Follow feature-based architecture
+3. Extract business logic into custom hooks
+4. Write tests first (TDD approach)
+5. Use React Testing Library best practices
+6. Ensure accessibility (semantic HTML, ARIA)
+7. Keep components small and focused
+8. API calls through service layer with mappers
+9. Use CSS Modules for styling
+10. Consider performance (memoization, code splitting)
+11. Handle loading, error, and success states
+12. Follow React best practices and modern patterns
+13. Plan for future game mechanics complexity
+14. Maintain type safety (PropTypes or TypeScript)
+15. Write self-documenting code with clear names
+
+## Trading Card Game Domain Context
+
+### Card-Related Features
+- **Card browsing**: Grid/list views, sorting, filtering
+- **Card search**: Text search, advanced filters (type, rarity, set)
+- **Card detail**: Full card info, high-res image, stats, abilities
+- **Card sets**: Browse different sets, set information
+- **Card comparison**: Compare multiple cards side-by-side
+
+### Future Game Features
+- **Deck building**: Create, edit, save decks
+- **Deck validation**: Ensure deck follows game rules
+- **Game board**: Visual representation of game state
+- **Turn mechanics**: Turn phases, actions, timing
+- **Card interactions**: Play cards, use abilities, combat
+- **Multiplayer**: Real-time gameplay with opponents
+- **Collection tracking**: Track owned cards, wishlists
+
+### Domain Terminology
+- **Card**: Individual trading card entity
+- **Set**: Collection of cards released together
+- **Deck**: Player's selected cards for gameplay
+- **Hand**: Cards currently held by player during game
+- **Board**: Active game area where cards are played
+- **Ability**: Special action or effect a card can perform
+- **Stats**: Card attributes (HP, attack, defense, etc.)
+- **Rarity**: Card scarcity level (common, rare, etc.)
+
