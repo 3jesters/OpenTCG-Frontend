@@ -14,6 +14,8 @@ export interface CardSet {
   official: boolean;
   dateReleased: string;
   description: string;
+  logoUrl?: string;
+  series?: string;
   loadedAt?: string;
 }
 

@@ -19,10 +19,19 @@ export const API_ENDPOINTS = {
     BY_ID: (cardId: string) => `/cards/${cardId}`,
     BY_SET: (author: string, setName: string, version: string) => 
       `/cards/sets/${author}/${encodeURIComponent(setName)}/v${version}`,
+    PREVIEW_SET: (author: string, setName: string, version: string) =>
+      `/cards/sets/preview/${author}/${encodeURIComponent(setName)}/v${version}`,
+    PREVIEW_CARD: (author: string, setName: string, version: string, cardNumber: string) =>
+      `/cards/sets/preview/${author}/${encodeURIComponent(setName)}/v${version}/card/${cardNumber}`,
   },
   SETS: {
     BASE: '/cards/sets',
-    LIST: '/cards/sets',
+    LIST: '/cards/sets', // Loaded sets (in memory/cache)
+    AVAILABLE: '/cards/sets/available', // Available sets (from file system)
+  },
+  TOURNAMENTS: {
+    BASE: '/tournaments',
+    BY_ID: (id: string) => `/tournaments/${id}`,
   },
 } as const;
 

@@ -39,7 +39,7 @@ export const getCardById = async (cardId: string): Promise<CardDetail> => {
 };
 
 /**
- * Get all cards from a specific set
+ * Get all cards from a specific set (loaded in memory)
  */
 export const getCardsBySet = async (
   author: string,
@@ -52,11 +52,52 @@ export const getCardsBySet = async (
 };
 
 /**
+ * Preview cards from a specific set (without loading into memory)
+ */
+export const previewCardsBySet = async (
+  author: string,
+  setName: string,
+  version: string
+): Promise<GetCardsResponse> => {
+  return apiClient.get<GetCardsResponse>(
+    API_ENDPOINTS.CARDS.PREVIEW_SET(author, setName, version)
+  );
+};
+
+/**
+ * Get all loaded cards (across all sets)
+ * Uses the search endpoint with a high limit to fetch all cards
+ */
+export const getAllLoadedCards = async (limit: number = 500): Promise<SearchCardsResponse> => {
+  return apiClient.get<SearchCardsResponse>(API_ENDPOINTS.CARDS.SEARCH, {
+    limit,
+    offset: 0,
+  });
+};
+
+/**
+ * Preview card details from a specific set (without loading into memory)
+ */
+export const previewCardDetails = async (
+  author: string,
+  setName: string,
+  version: string,
+  cardNumber: string
+): Promise<CardDetail> => {
+  return apiClient.get<CardDetail>(
+    API_ENDPOINTS.CARDS.PREVIEW_CARD(author, setName, version, cardNumber)
+  );
+};
+
+/**
  * Cards API object (alternative export pattern)
  */
 export const cardsApi = {
   search: searchCards,
   getById: getCardById,
   getBySet: getCardsBySet,
+  previewBySet: previewCardsBySet,
+  previewCard: previewCardDetails,
+  getAllLoaded: getAllLoadedCards,
 };
 

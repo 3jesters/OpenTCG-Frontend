@@ -24,3 +24,24 @@ export const queryClient = new QueryClient({
   },
 });
 
+/**
+ * Configure specific query keys with custom cache settings
+ */
+// Loaded sets - cache for entire session
+queryClient.setQueryDefaults(['sets', 'loaded'], {
+  staleTime: Infinity, // Never consider the data stale
+  gcTime: Infinity, // Keep in cache for entire session
+  refetchOnMount: false, // Don't refetch when component mounts
+  refetchOnWindowFocus: false, // Don't refetch on window focus
+  refetchOnReconnect: false, // Don't refetch on reconnect
+});
+
+// Available sets - cache for entire session (file system doesn't change during session)
+queryClient.setQueryDefaults(['sets', 'available'], {
+  staleTime: Infinity, // Never consider the data stale
+  gcTime: Infinity, // Keep in cache for entire session
+  refetchOnMount: false, // Don't refetch when component mounts
+  refetchOnWindowFocus: false, // Don't refetch on window focus
+  refetchOnReconnect: false, // Don't refetch on reconnect
+});
+

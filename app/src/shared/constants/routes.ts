@@ -13,7 +13,8 @@ export const ROUTES = {
     `/sets/${author}/${encodeURIComponent(setName)}/${version}`,
   CARD_DETAIL: (cardId: string) => `/cards/${cardId}`,
   SEARCH: '/search',
-  ADMIN_LOAD: '/admin/load',
+  TOURNAMENTS: '/tournaments',
+  TOURNAMENT_DETAIL: (id: string) => `/tournaments/${id}`,
 } as const;
 
 /**
@@ -25,6 +26,7 @@ export const ROUTE_PATTERNS = {
   SET_DETAIL: '/sets/:author/:setName/:version',
   CARD_DETAIL: '/cards/:cardId',
   SEARCH: '/search',
-  ADMIN_LOAD: '/admin/load',
+  TOURNAMENTS: '/tournaments',
+  TOURNAMENT_DETAIL: '/tournaments/:id',
 } as const;
 

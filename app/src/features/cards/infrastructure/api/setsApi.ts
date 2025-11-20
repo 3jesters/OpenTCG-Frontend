@@ -7,12 +7,10 @@ import { apiClient } from '../../../../shared/api/apiClient';
 import { API_ENDPOINTS } from '../../../../shared/constants';
 import {
   GetSetsResponse,
-  LoadCardsRequest,
-  LoadCardsResponse,
 } from '../../../../types';
 
 /**
- * Get all available sets (with optional filters)
+ * Get all loaded sets (in memory/cache) with optional filters
  */
 export const getSets = async (filters?: {
   author?: string;
@@ -27,12 +25,18 @@ export const getSets = async (filters?: {
 };
 
 /**
- * Load card sets from JSON files into backend
+ * Get all available sets from file system (not necessarily loaded)
  */
-export const loadSets = async (
-  request: LoadCardsRequest
-): Promise<LoadCardsResponse> => {
-  return apiClient.post<LoadCardsResponse>(API_ENDPOINTS.CARDS.LOAD, request);
+export const getAvailableSets = async (filters?: {
+  author?: string;
+  official?: boolean;
+}): Promise<GetSetsResponse> => {
+  const params: Record<string, any> = {};
+
+  if (filters?.author) params.author = filters.author;
+  if (filters?.official !== undefined) params.official = filters.official;
+
+  return apiClient.get<GetSetsResponse>(API_ENDPOINTS.SETS.AVAILABLE, params);
 };
 
 /**
@@ -40,6 +44,6 @@ export const loadSets = async (
  */
 export const setsApi = {
   getSets,
-  loadSets,
+  getAvailableSets,
 };
 

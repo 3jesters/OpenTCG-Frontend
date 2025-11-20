@@ -5,21 +5,16 @@
 
 import {
   useQuery,
-  useMutation,
   UseQueryResult,
-  UseMutationResult,
   UseQueryOptions,
 } from '@tanstack/react-query';
-import { getSets, loadSets } from '../../infrastructure/api';
+import { getSets, getAvailableSets } from '../../infrastructure/api';
 import {
   GetSetsResponse,
-  LoadCardsRequest,
-  LoadCardsResponse,
 } from '../../../../types';
-import { queryClient } from '../../../../config/queryClient';
 
 /**
- * Hook to get all available sets
+ * Hook to get all loaded sets (in memory/cache)
  */
 export const useSets = (
   filters?: {
@@ -29,26 +24,27 @@ export const useSets = (
   options?: Omit<UseQueryOptions<GetSetsResponse, Error>, 'queryKey' | 'queryFn'>
 ): UseQueryResult<GetSetsResponse, Error> => {
   return useQuery({
-    queryKey: ['sets', filters],
+    queryKey: ['sets', 'loaded', filters],
     queryFn: () => getSets(filters),
     ...options,
   });
 };
 
 /**
- * Hook to load card sets (mutation)
+ * Hook to get all available sets from file system (not necessarily loaded)
  */
-export const useLoadSets = (): UseMutationResult<
-  LoadCardsResponse,
-  Error,
-  LoadCardsRequest
-> => {
-  return useMutation({
-    mutationFn: loadSets,
-    onSuccess: () => {
-      // Invalidate sets query to refetch the list
-      queryClient.invalidateQueries({ queryKey: ['sets'] });
-    },
+export const useAvailableSets = (
+  filters?: {
+    author?: string;
+    official?: boolean;
+  },
+  options?: Omit<UseQueryOptions<GetSetsResponse, Error>, 'queryKey' | 'queryFn'>
+): UseQueryResult<GetSetsResponse, Error> => {
+  return useQuery({
+    queryKey: ['sets', 'available', filters],
+    queryFn: () => getAvailableSets(filters),
+    ...options,
   });
 };
+
 
