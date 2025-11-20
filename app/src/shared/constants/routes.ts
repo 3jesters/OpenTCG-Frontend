@@ -15,6 +15,8 @@ export const ROUTES = {
   SEARCH: '/search',
   TOURNAMENTS: '/tournaments',
   TOURNAMENT_DETAIL: (id: string) => `/tournaments/${id}`,
+  DECKS: '/decks',
+  DECK_DETAIL: (id: string) => `/decks/${id}`,
 } as const;
 
 /**
@@ -28,5 +30,7 @@ export const ROUTE_PATTERNS = {
   SEARCH: '/search',
   TOURNAMENTS: '/tournaments',
   TOURNAMENT_DETAIL: '/tournaments/:id',
+  DECKS: '/decks',
+  DECK_DETAIL: '/decks/:id',
 } as const;
 

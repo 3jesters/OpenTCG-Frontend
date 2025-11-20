@@ -3,19 +3,25 @@
  * Displays detailed tournament information
  */
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTournament } from '../../application/hooks';
 import { useAvailableSets } from '../../../cards/application/hooks';
+import { useDecks, useDeleteDeck, useValidateDeck } from '../../../decks/application/hooks';
 import { TournamentDetail } from '../components';
 import { TournamentMapper } from '../../infrastructure/mappers/TournamentMapper';
 import { API_BASE_URL } from '../../../../shared/constants';
+import { DeckList, CreateDeckModal } from '../../../decks/presentation/components';
 
 export const TournamentDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data, isLoading, isError, error } = useTournament(id || '');
   const { data: setsData, isLoading: setsLoading } = useAvailableSets();
+  const { data: decksData, isLoading: decksLoading } = useDecks(id);
+  const deleteDeck = useDeleteDeck();
+  const validateDeck = useValidateDeck();
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   // Calculate allowed sets (all sets minus banned sets)
   const allowedSets = useMemo(() => {
@@ -36,6 +42,23 @@ export const TournamentDetailPage: React.FC = () => {
 
   const handleSetClick = (set: { author: string; setName: string; version: string }) => {
     navigate(`/sets/${set.author}/${encodeURIComponent(set.setName)}/${set.version}`);
+  };
+
+  const handleDeleteDeck = async (deckId: string) => {
+    try {
+      await deleteDeck.mutateAsync({ id: deckId, tournamentId: id });
+    } catch (err) {
+      console.error('Failed to delete deck:', err);
+    }
+  };
+
+  const handleValidateDeck = async (deckId: string) => {
+    if (!id) return;
+    try {
+      await validateDeck.mutateAsync({ id: deckId, tournamentId: id });
+    } catch (err) {
+      console.error('Failed to validate deck:', err);
+    }
   };
 
   // Loading state
@@ -253,7 +276,55 @@ export const TournamentDetailPage: React.FC = () => {
             </div>
           )}
         </div>
+
+        {/* Decks Section */}
+        <div className="bg-white rounded-lg border border-gray-200 p-6 mt-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-2xl font-bold text-gray-900">
+              Decks
+              {decksData && (
+                <span className="ml-3 text-lg font-normal text-gray-600">
+                  ({decksData.count})
+                </span>
+              )}
+            </h2>
+            <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 transition-colors"
+            >
+              <svg
+                className="w-5 h-5 mr-2"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+              Create Deck
+            </button>
+          </div>
+
+          <DeckList
+            decks={decksData?.decks || []}
+            isLoading={decksLoading}
+            onValidate={handleValidateDeck}
+            onDelete={handleDeleteDeck}
+            tournamentId={id}
+          />
+        </div>
       </div>
+
+      {/* Create Deck Modal */}
+      <CreateDeckModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        tournamentId={id}
+      />
     </div>
   );
 };

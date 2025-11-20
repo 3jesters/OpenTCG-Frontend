@@ -33,5 +33,11 @@ export const API_ENDPOINTS = {
     BASE: '/tournaments',
     BY_ID: (id: string) => `/tournaments/${id}`,
   },
+  DECKS: {
+    BASE: '/decks',
+    BY_ID: (id: string) => `/decks/${id}`,
+    VALIDATE: (id: string) => `/decks/${id}/validate`,
+    CARDS: (id: string) => `/decks/${id}/cards`,
+  },
 } as const;
 

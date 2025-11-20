@@ -14,6 +14,7 @@ import {
   TournamentListPage,
   TournamentDetailPage,
 } from './features/tournaments/presentation/pages';
+import { DeckDetailPage } from './features/decks/presentation/pages';
 
 function App() {
   return (
@@ -54,6 +55,7 @@ function App() {
                   <Route path={ROUTE_PATTERNS.SEARCH} element={<SearchPage />} />
                   <Route path={ROUTE_PATTERNS.TOURNAMENTS} element={<TournamentListPage />} />
                   <Route path={ROUTE_PATTERNS.TOURNAMENT_DETAIL} element={<TournamentDetailPage />} />
+                  <Route path={ROUTE_PATTERNS.DECK_DETAIL} element={<DeckDetailPage />} />
                   <Route path="/api-test" element={<ApiTestPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>

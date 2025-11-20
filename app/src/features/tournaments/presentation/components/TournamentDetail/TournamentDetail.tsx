@@ -91,29 +91,27 @@ export const TournamentDetail: React.FC<TournamentDetailProps> = ({ tournament }
       <div className="bg-white rounded-lg border border-gray-200 p-6">
         <h2 className="text-2xl font-bold text-gray-900 mb-4">Deck Construction Rules</h2>
         
-        <div className="space-y-4">
+        <div className="space-y-3">
           {/* Deck Size */}
-          <div>
-            <h3 className="text-sm font-semibold text-gray-700 mb-2">Deck Size</h3>
-            <p className="text-base text-gray-900">
-              {tournament.deckRules.deckSize.exact
-                ? `Exactly ${tournament.deckRules.deckSize.exact} cards`
-                : `${tournament.deckRules.deckSize.min || 0} - ${tournament.deckRules.deckSize.max || '∞'} cards`}
-            </p>
-          </div>
+          <p className="text-base text-gray-900">
+            <span className="font-semibold text-gray-700">Deck Size:</span>{' '}
+            {tournament.deckRules.deckSize.exact
+              ? `Exactly ${tournament.deckRules.deckSize.exact} cards`
+              : `${tournament.deckRules.deckSize.min || 0} - ${tournament.deckRules.deckSize.max || '∞'} cards`}
+          </p>
 
           {/* Max Copies */}
-          <div>
-            <h3 className="text-sm font-semibold text-gray-700 mb-2">Maximum Copies per Card</h3>
-            <p className="text-base text-gray-900">{tournament.deckRules.maxCopiesPerCard}</p>
-          </div>
+          <p className="text-base text-gray-900">
+            <span className="font-semibold text-gray-700">Maximum Copies per Card:</span>{' '}
+            {tournament.deckRules.maxCopiesPerCard}
+          </p>
 
           {/* Min Basic Pokemon */}
           {tournament.deckRules.minBasicPokemon !== undefined && (
-            <div>
-              <h3 className="text-sm font-semibold text-gray-700 mb-2">Minimum Basic Pokémon</h3>
-              <p className="text-base text-gray-900">{tournament.deckRules.minBasicPokemon}</p>
-            </div>
+            <p className="text-base text-gray-900">
+              <span className="font-semibold text-gray-700">Minimum Basic Pokémon:</span>{' '}
+              {tournament.deckRules.minBasicPokemon}
+            </p>
           )}
 
           {/* Restricted Cards */}
