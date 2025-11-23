@@ -12,6 +12,9 @@ import { TournamentDetail } from '../components';
 import { TournamentMapper } from '../../infrastructure/mappers/TournamentMapper';
 import { API_BASE_URL } from '../../../../shared/constants';
 import { DeckList, CreateDeckModal } from '../../../decks/presentation/components';
+import { useMatches } from '../../matches/application/hooks';
+import { MatchList, CreateMatchModal, JoinMatchModal } from '../../matches/presentation/components';
+import { MatchState } from '../../matches/domain/types/match.types';
 
 export const TournamentDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -22,6 +25,12 @@ export const TournamentDetailPage: React.FC = () => {
   const deleteDeck = useDeleteDeck();
   const validateDeck = useValidateDeck();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isCreateMatchModalOpen, setIsCreateMatchModalOpen] = useState(false);
+  const [joinMatchId, setJoinMatchId] = useState<string | null>(null);
+  const { data: matchesData, isLoading: matchesLoading } = useMatches(
+    id || '',
+    MatchState.WAITING_FOR_PLAYERS
+  );
 
   // Calculate allowed sets (all sets minus banned sets)
   const allowedSets = useMemo(() => {
@@ -317,6 +326,46 @@ export const TournamentDetailPage: React.FC = () => {
             tournamentId={id}
           />
         </div>
+
+        {/* Matches Section */}
+        <div className="bg-white rounded-lg border border-gray-200 p-6 mt-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-2xl font-bold text-gray-900">
+              Open Matches
+              {matchesData && (
+                <span className="ml-3 text-lg font-normal text-gray-600">
+                  ({matchesData.matches.length})
+                </span>
+              )}
+            </h2>
+            <button
+              onClick={() => setIsCreateMatchModalOpen(true)}
+              className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 transition-colors"
+            >
+              <svg
+                className="w-5 h-5 mr-2"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+              Create Match
+            </button>
+          </div>
+
+          <MatchList
+            matches={matchesData?.matches || []}
+            isLoading={matchesLoading}
+            onJoin={(matchId) => setJoinMatchId(matchId)}
+            tournamentId={id}
+          />
+        </div>
       </div>
 
       {/* Create Deck Modal */}
@@ -325,6 +374,23 @@ export const TournamentDetailPage: React.FC = () => {
         onClose={() => setIsCreateModalOpen(false)}
         tournamentId={id}
       />
+
+      {/* Create Match Modal */}
+      <CreateMatchModal
+        isOpen={isCreateMatchModalOpen}
+        onClose={() => setIsCreateMatchModalOpen(false)}
+        tournamentId={id || ''}
+      />
+
+      {/* Join Match Modal */}
+      {joinMatchId && (
+        <JoinMatchModal
+          isOpen={!!joinMatchId}
+          onClose={() => setJoinMatchId(null)}
+          matchId={joinMatchId}
+          tournamentId={id || ''}
+        />
+      )}
     </div>
   );
 };
