@@ -12,6 +12,8 @@ interface MatchListProps {
   isLoading?: boolean;
   onJoin?: (matchId: string) => void;
   tournamentId?: string;
+  emptyTitle?: string;
+  emptyMessage?: string;
 }
 
 export const MatchList: React.FC<MatchListProps> = ({
@@ -19,6 +21,8 @@ export const MatchList: React.FC<MatchListProps> = ({
   isLoading = false,
   onJoin,
   tournamentId,
+  emptyTitle = 'No Open Matches',
+  emptyMessage,
 }) => {
   if (isLoading) {
     return (
@@ -46,11 +50,12 @@ export const MatchList: React.FC<MatchListProps> = ({
             d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
           />
         </svg>
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">No Open Matches</h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-2">{emptyTitle}</h3>
         <p className="text-gray-600">
-          {tournamentId
-            ? 'No matches are waiting for players in this tournament.'
-            : 'No open matches found. Create a match to get started.'}
+          {emptyMessage ||
+            (tournamentId
+              ? 'No matches are waiting for players in this tournament.'
+              : 'No open matches found. Create a match to get started.')}
         </p>
       </div>
     );

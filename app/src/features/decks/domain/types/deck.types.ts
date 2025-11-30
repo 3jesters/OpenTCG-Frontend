@@ -3,6 +3,8 @@
  * TypeScript types and interfaces for deck domain
  */
 
+import { CardDetail } from '../../../../types';
+
 /**
  * Card in a deck with quantity
  */
@@ -10,6 +12,7 @@ export interface DeckCard {
   cardId: string;                 // Card identifier
   setName: string;                // Set name
   quantity: number;               // Number of copies (minimum 1)
+  card?: CardDetail;              // Optional: Full card details (included in GET /api/v1/decks/:id response)
 }
 
 /**

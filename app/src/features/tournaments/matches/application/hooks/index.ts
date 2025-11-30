@@ -6,4 +6,10 @@
 export * from './useMatches';
 export * from './useCreateMatch';
 export * from './useJoinMatch';
+export * from './useMatchState';
+export * from './useMatchActions';
+export * from './useStartMatch';
+export * from './useDeckWithCards';
+export * from './useMatchDecks';
+export * from './useDeckCacheStatus';
 

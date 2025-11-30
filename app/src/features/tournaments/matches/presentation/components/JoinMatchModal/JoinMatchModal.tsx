@@ -7,13 +7,13 @@ import React, { useState } from 'react';
 import { useJoinMatch } from '../../../application/hooks';
 import { useDecks } from '../../../../../decks/application/hooks';
 import { Deck as DeckEntity } from '../../../../../decks/domain/entities/Deck';
+import { useAuth } from '../../../../../auth/application/hooks';
 
 interface JoinMatchModalProps {
   isOpen: boolean;
   onClose: () => void;
   matchId: string;
   tournamentId: string;
-  playerId?: string;
 }
 
 export const JoinMatchModal: React.FC<JoinMatchModalProps> = ({
@@ -21,34 +21,35 @@ export const JoinMatchModal: React.FC<JoinMatchModalProps> = ({
   onClose,
   matchId,
   tournamentId,
-  playerId = 'player-2', // Default player ID, should come from auth context in future
 }) => {
   const [selectedDeckId, setSelectedDeckId] = useState<string>('');
-  const [playerIdInput, setPlayerIdInput] = useState<string>(playerId);
   const [error, setError] = useState<string | null>(null);
   const joinMatch = useJoinMatch();
   const { data: decksData, isLoading: decksLoading } = useDecks(tournamentId);
+  const { username, isAuthenticated } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (!isAuthenticated || !username) {
+      setError('You must be logged in to join a match');
+      return;
+    }
 
     if (!selectedDeckId) {
       setError('Please select a deck to join the match');
       return;
     }
 
-    const finalPlayerId = playerIdInput.trim() || playerId;
-
     try {
       await joinMatch.mutateAsync({
         matchId,
-        playerId: finalPlayerId,
+        playerId: username,
         deckId: selectedDeckId,
       });
       
       setSelectedDeckId('');
-      setPlayerIdInput(playerId);
       onClose();
     } catch (err: any) {
       setError(err.message || 'Failed to join match');
@@ -57,7 +58,6 @@ export const JoinMatchModal: React.FC<JoinMatchModalProps> = ({
 
   const handleClose = () => {
     setSelectedDeckId('');
-    setPlayerIdInput(playerId);
     setError(null);
     onClose();
   };
@@ -102,21 +102,21 @@ export const JoinMatchModal: React.FC<JoinMatchModalProps> = ({
 
           {/* Form */}
           <form onSubmit={handleSubmit}>
-            <div className="mb-4">
-              <label htmlFor="playerId" className="block text-sm font-medium text-gray-700 mb-2">
-                Player ID
-              </label>
-              <input
-                type="text"
-                id="playerId"
-                value={playerIdInput}
-                onChange={(e) => setPlayerIdInput(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Enter player ID"
-                disabled={joinMatch.isPending}
-                required
-              />
-            </div>
+            {!isAuthenticated && (
+              <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
+                <p className="text-sm text-yellow-800">
+                  You must be logged in to join a match. Please log in first.
+                </p>
+              </div>
+            )}
+
+            {isAuthenticated && username && (
+              <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-md">
+                <p className="text-sm text-blue-800">
+                  Joining as: <span className="font-semibold">{username}</span>
+                </p>
+              </div>
+            )}
 
             <div className="mb-4">
               <label htmlFor="deckId" className="block text-sm font-medium text-gray-700 mb-2">

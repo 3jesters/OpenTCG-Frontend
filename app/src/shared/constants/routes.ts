@@ -17,6 +17,7 @@ export const ROUTES = {
   TOURNAMENT_DETAIL: (id: string) => `/tournaments/${id}`,
   DECKS: '/decks',
   DECK_DETAIL: (id: string) => `/decks/${id}`,
+  MATCH: (matchId: string) => `/matches/${matchId}`,
 } as const;
 
 /**
@@ -32,5 +33,6 @@ export const ROUTE_PATTERNS = {
   TOURNAMENT_DETAIL: '/tournaments/:id',
   DECKS: '/decks',
   DECK_DETAIL: '/decks/:id',
+  MATCH: '/matches/:matchId',
 } as const;
 

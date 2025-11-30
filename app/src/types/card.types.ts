@@ -27,6 +27,7 @@ export interface CardSummary {
   rarity: Rarity;
   hp?: number;
   imageUrl: string;
+  evolvesFrom?: string; // Card ID of the Pokemon this card evolves from
 }
 
 /**

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { ROUTE_PATTERNS } from './shared/constants';
 import {
@@ -15,8 +15,22 @@ import {
   TournamentDetailPage,
 } from './features/tournaments/presentation/pages';
 import { DeckDetailPage } from './features/decks/presentation/pages';
+import { MatchPage } from './features/tournaments/matches/presentation/pages';
+import { useAuthStore } from './features/auth/application/state/authStore';
+import { useAuth } from './features/auth/application/hooks';
+import { LoginModal } from './features/auth/presentation/components/LoginModal';
+import { ProfileManager } from './features/auth/presentation/components/ProfileManager';
 
 function App() {
+  const initialize = useAuthStore((state) => state.initialize);
+  const { isAuthenticated } = useAuth();
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+
+  // Initialize auth store on mount
+  useEffect(() => {
+    initialize();
+  }, [initialize]);
+
   return (
     <BrowserRouter>
       <div className="min-h-screen bg-gray-50">
@@ -27,7 +41,7 @@ function App() {
               <a href="/" className="text-2xl font-bold text-blue-600">
                 OpenTCG
               </a>
-              <div className="flex gap-4">
+              <div className="flex items-center gap-4">
                 <a href="/" className="text-gray-700 hover:text-blue-600 transition-colors">
                   Home
                 </a>
@@ -40,6 +54,16 @@ function App() {
                 <a href="/tournaments" className="text-gray-700 hover:text-blue-600 transition-colors">
                   Tournaments
                 </a>
+                {isAuthenticated ? (
+                  <ProfileManager />
+                ) : (
+                  <button
+                    onClick={() => setIsLoginModalOpen(true)}
+                    className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 transition-colors"
+                  >
+                    Login
+                  </button>
+                )}
               </div>
             </nav>
           </div>
@@ -56,6 +80,7 @@ function App() {
                   <Route path={ROUTE_PATTERNS.TOURNAMENTS} element={<TournamentListPage />} />
                   <Route path={ROUTE_PATTERNS.TOURNAMENT_DETAIL} element={<TournamentDetailPage />} />
                   <Route path={ROUTE_PATTERNS.DECK_DETAIL} element={<DeckDetailPage />} />
+                  <Route path={ROUTE_PATTERNS.MATCH} element={<MatchPage />} />
                   <Route path="/api-test" element={<ApiTestPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
@@ -67,6 +92,12 @@ function App() {
             <p>OpenTCG Frontend © 2024</p>
           </div>
         </footer>
+
+        {/* Login Modal */}
+        <LoginModal
+          isOpen={isLoginModalOpen}
+          onClose={() => setIsLoginModalOpen(false)}
+        />
       </div>
     </BrowserRouter>
   );

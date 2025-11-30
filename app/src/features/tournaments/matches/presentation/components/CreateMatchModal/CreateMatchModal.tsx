@@ -8,45 +8,41 @@ import { useCreateMatch } from '../../../application/hooks';
 import { CreateMatchRequest } from '../../../domain/types/match.types';
 import { useDecks } from '../../../../../decks/application/hooks';
 import { Deck as DeckEntity } from '../../../../../decks/domain/entities/Deck';
+import { useAuth } from '../../../../../auth/application/hooks';
 
 interface CreateMatchModalProps {
   isOpen: boolean;
   onClose: () => void;
   tournamentId: string;
-  player1Id?: string;
 }
 
 export const CreateMatchModal: React.FC<CreateMatchModalProps> = ({
   isOpen,
   onClose,
   tournamentId,
-  player1Id,
 }) => {
   const [selectedDeckId, setSelectedDeckId] = useState<string>('');
-  const [playerIdInput, setPlayerIdInput] = useState<string>(player1Id || '');
   const [error, setError] = useState<string | null>(null);
   const createMatch = useCreateMatch();
   const { data: decksData, isLoading: decksLoading } = useDecks(tournamentId);
+  const { username } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    // Player ID is optional, but if provided, validate it
-    const finalPlayerId = playerIdInput.trim() || undefined;
     const finalDeckId = selectedDeckId || undefined;
 
     try {
       const request: CreateMatchRequest = {
         tournamentId,
-        player1Id: finalPlayerId,
+        player1Id: username || undefined,
         player1DeckId: finalDeckId,
       };
 
       await createMatch.mutateAsync(request);
       
       setSelectedDeckId('');
-      setPlayerIdInput(player1Id || '');
       onClose();
     } catch (err: any) {
       setError(err.message || 'Failed to create match');
@@ -55,7 +51,6 @@ export const CreateMatchModal: React.FC<CreateMatchModalProps> = ({
 
   const handleClose = () => {
     setSelectedDeckId('');
-    setPlayerIdInput(player1Id || '');
     setError(null);
     onClose();
   };
@@ -113,20 +108,13 @@ export const CreateMatchModal: React.FC<CreateMatchModalProps> = ({
               />
             </div>
 
-            <div className="mb-4">
-              <label htmlFor="playerId" className="block text-sm font-medium text-gray-700 mb-2">
-                Player 1 ID <span className="text-gray-500 text-xs">(optional)</span>
-              </label>
-              <input
-                type="text"
-                id="playerId"
-                value={playerIdInput}
-                onChange={(e) => setPlayerIdInput(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Enter player ID"
-                disabled={createMatch.isPending}
-              />
-            </div>
+            {username && (
+              <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-md">
+                <p className="text-sm text-blue-800">
+                  Creating match as: <span className="font-semibold">{username}</span>
+                </p>
+              </div>
+            )}
 
             <div className="mb-4">
               <label htmlFor="deckId" className="block text-sm font-medium text-gray-700 mb-2">

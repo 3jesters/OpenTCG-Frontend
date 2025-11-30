@@ -1,0 +1,89 @@
+/**
+ * OpenTCG Frontend - Game Board Component
+ * Mirror layout: opponent (top), battle arena (center), player (bottom)
+ */
+
+import React from 'react';
+import { PlayerState, OpponentState } from '../../../domain/types/match.types';
+import { CardSummary } from '../../../../../../types';
+import { OpponentSide } from '../OpponentSide';
+import { PlayerSide } from '../PlayerSide';
+import { BattleArena } from '../BattleArena';
+
+interface GameBoardProps {
+  playerState?: PlayerState;
+  opponentState?: OpponentState;
+  playerCards?: Map<string, CardSummary>; // Player's cards map
+  opponentCards?: Map<string, CardSummary>; // Opponent's cards map
+  selectedCardInstance?: string | null; // Unique identifier for selected card instance
+  highlightableTargets?: string[]; // Instance keys of highlightable targets
+  onCardClick?: (cardId: string, instanceKey: string) => void; // instanceKey is unique identifier for this card instance
+  onCardDoubleClick?: (cardId: string) => void; // Handler for double-click to show card details
+  onTargetClick?: (instanceKey: string) => void; // Handler for clicking a highlighted target
+  animatedHand?: string[]; // Optional animated hand for drawing animation (player)
+  isAnimatingHand?: boolean; // Whether player hand is currently animating
+  opponentAnimatedHand?: number[]; // Optional animated hand count for opponent (array of counts to animate)
+  isAnimatingOpponentHand?: boolean; // Whether opponent hand is currently animating
+}
+
+/**
+ * Component to display game board with mirror layout
+ * Top half: Opponent side
+ * Center: Battle arena divider
+ * Bottom half: Player side
+ */
+export const GameBoard: React.FC<GameBoardProps> = ({
+  playerState,
+  opponentState,
+  playerCards,
+  opponentCards,
+  selectedCardInstance,
+  highlightableTargets = [],
+  onCardClick,
+  onCardDoubleClick,
+  onTargetClick,
+  animatedHand,
+  isAnimatingHand = false,
+  opponentAnimatedHand,
+  isAnimatingOpponentHand = false,
+}) => {
+  return (
+    <div className="flex flex-col h-full min-h-screen bg-gradient-to-b from-gray-50 via-gray-100 to-blue-50">
+      {/* Opponent Side (Top Half) */}
+      <div className="flex-1 min-h-0 overflow-hidden">
+        {opponentState && (
+          <OpponentSide
+            opponentState={opponentState}
+            cards={opponentCards}
+            onCardDoubleClick={onCardDoubleClick}
+            animatedHand={opponentAnimatedHand}
+            isAnimatingHand={isAnimatingOpponentHand}
+          />
+        )}
+      </div>
+
+      {/* Battle Arena Divider (Center) */}
+      <BattleArena />
+
+      {/* Player Side (Bottom Half) */}
+      <div className="flex-1 min-h-0 overflow-hidden">
+        {playerState && (
+          <PlayerSide
+            playerState={playerState}
+            cards={playerCards}
+            selectedCardInstance={selectedCardInstance}
+            highlightableTargets={highlightableTargets}
+            onCardClick={onCardClick}
+            onCardDoubleClick={onCardDoubleClick}
+            onTargetClick={onTargetClick}
+            animatedHand={animatedHand}
+            isAnimatingHand={isAnimatingHand}
+          />
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default GameBoard;
+

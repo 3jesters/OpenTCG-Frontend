@@ -10,22 +10,28 @@ import {
   GetMatchResponse,
   CreateMatchRequest,
   JoinMatchRequest,
+  StartMatchRequest,
   MatchResponse,
   MatchState,
+  MatchStateResponse,
 } from '../../domain/types/match.types';
 import { MatchMapper } from '../mappers/MatchMapper';
 import { Match } from '../../domain/entities/Match';
 
 /**
- * Get matches for a tournament, optionally filtered by state
+ * Get matches for a tournament, optionally filtered by state and username
  */
 export const getMatches = async (
   tournamentId: string,
-  state?: MatchState
+  state?: MatchState,
+  username?: string
 ): Promise<{ matches: Match[]; count: number }> => {
   const params: Record<string, any> = { tournamentId };
   if (state) {
     params.state = state;
+  }
+  if (username) {
+    params.username = username;
   }
 
   try {
@@ -99,16 +105,31 @@ export const joinMatch = async (
 
 /**
  * Get match state from a player's perspective
+ * POST request with playerId in body (updated to match server-side API)
  */
 export const getMatchState = async (
   matchId: string,
   playerId: string
-): Promise<any> => {
-  const response = await apiClient.get<any>(
+): Promise<MatchStateResponse> => {
+  const response = await apiClient.post<MatchStateResponse>(
     API_ENDPOINTS.MATCHES.STATE(matchId),
     { playerId }
   );
   return response;
+};
+
+/**
+ * Start a match after coin flip determines first player
+ */
+export const startMatch = async (
+  matchId: string,
+  data: StartMatchRequest
+): Promise<Match> => {
+  const response = await apiClient.post<MatchResponse>(
+    API_ENDPOINTS.MATCHES.START(matchId),
+    data
+  );
+  return MatchMapper.toDomain(response);
 };
 
 /**
@@ -119,8 +140,8 @@ export const executeAction = async (
   playerId: string,
   actionType: string,
   actionData: Record<string, unknown>
-): Promise<any> => {
-  const response = await apiClient.post<any>(
+): Promise<MatchStateResponse> => {
+  const response = await apiClient.post<MatchStateResponse>(
     API_ENDPOINTS.MATCHES.ACTIONS(matchId),
     {
       playerId,
@@ -139,6 +160,7 @@ export const matchesApi = {
   getMatchById,
   createMatch,
   joinMatch,
+  startMatch,
   getMatchState,
   executeAction,
 };

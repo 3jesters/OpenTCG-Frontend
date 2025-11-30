@@ -15,10 +15,12 @@ import { DeckList, CreateDeckModal } from '../../../decks/presentation/component
 import { useMatches } from '../../matches/application/hooks';
 import { MatchList, CreateMatchModal, JoinMatchModal } from '../../matches/presentation/components';
 import { MatchState } from '../../matches/domain/types/match.types';
+import { useAuth } from '../../../auth/application/hooks';
 
 export const TournamentDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { username } = useAuth();
   const { data, isLoading, isError, error } = useTournament(id || '');
   const { data: setsData, isLoading: setsLoading } = useAvailableSets();
   const { data: decksData, isLoading: decksLoading } = useDecks(id);
@@ -29,8 +31,30 @@ export const TournamentDetailPage: React.FC = () => {
   const [joinMatchId, setJoinMatchId] = useState<string | null>(null);
   const { data: matchesData, isLoading: matchesLoading } = useMatches(
     id || '',
-    MatchState.WAITING_FOR_PLAYERS
+    MatchState.WAITING_FOR_PLAYERS,
+    username
   );
+
+  // Fetch all matches (no state filter) to get running matches
+  const { data: allMatchesData, isLoading: allMatchesLoading } = useMatches(
+    id || '',
+    undefined, // No state filter - get all matches
+    username
+  );
+
+  // Filter for running matches (all active states except WAITING_FOR_PLAYERS, MATCH_ENDED, CANCELLED)
+  const runningMatches = useMemo(() => {
+    if (!allMatchesData?.matches) return [];
+    return allMatchesData.matches.filter(
+      (match) =>
+        match.state === MatchState.DECK_VALIDATION ||
+        match.state === MatchState.MATCH_APPROVAL ||
+        match.state === MatchState.PRE_GAME_SETUP ||
+        match.state === MatchState.INITIAL_SETUP ||
+        match.state === MatchState.PLAYER_TURN ||
+        match.state === MatchState.BETWEEN_TURNS
+    );
+  }, [allMatchesData]);
 
   // Calculate allowed sets (all sets minus banned sets)
   const allowedSets = useMemo(() => {
@@ -364,6 +388,29 @@ export const TournamentDetailPage: React.FC = () => {
             isLoading={matchesLoading}
             onJoin={(matchId) => setJoinMatchId(matchId)}
             tournamentId={id}
+          />
+        </div>
+
+        {/* Current Running Matches Section */}
+        <div className="bg-white rounded-lg border border-gray-200 p-6 mt-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-2xl font-bold text-gray-900">
+              Current Running Matches
+              {runningMatches.length > 0 && (
+                <span className="ml-3 text-lg font-normal text-gray-600">
+                  ({runningMatches.length})
+                </span>
+              )}
+            </h2>
+          </div>
+
+          <MatchList
+            matches={runningMatches}
+            isLoading={allMatchesLoading}
+            onJoin={(matchId) => setJoinMatchId(matchId)}
+            tournamentId={id}
+            emptyTitle="No Running Matches"
+            emptyMessage="No matches are currently in progress."
           />
         </div>
       </div>
