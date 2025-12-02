@@ -4,10 +4,11 @@
  */
 
 import React from 'react';
-import { MatchStateResponse, PlayerState } from '../../../domain/types/match.types';
+import { MatchStateResponse } from '../../../domain/types/match.types';
 import { CardSummary } from '../../../../../../types';
 import { GameBoard } from '../GameBoard';
 import { ActionPanel } from '../ActionPanel';
+import { ActionData } from '../../../../../../shared/types/common.types';
 
 interface PlayerTurnStateProps {
   matchState: MatchStateResponse;
@@ -20,9 +21,10 @@ interface PlayerTurnStateProps {
   onCardClick?: (cardId: string, instanceKey: string) => void;
   onCardDoubleClick?: (cardId: string) => void;
   onTargetClick?: (instanceKey: string) => void;
-  onAction: (actionType: string, actionData: Record<string, unknown>) => void;
+  onAction: (actionType: string, actionData: ActionData) => void;
   onClearSelection?: () => void;
   isLoading?: boolean;
+  onShowPrizeSelection?: () => void;
 }
 
 export const PlayerTurnState: React.FC<PlayerTurnStateProps> = ({
@@ -39,6 +41,7 @@ export const PlayerTurnState: React.FC<PlayerTurnStateProps> = ({
   onAction,
   onClearSelection,
   isLoading,
+  onShowPrizeSelection,
 }) => {
   return (
     <div className="flex flex-col h-full">
@@ -51,9 +54,11 @@ export const PlayerTurnState: React.FC<PlayerTurnStateProps> = ({
           opponentCards={opponentCards}
           selectedCardInstance={selectedCardInstance}
           highlightableTargets={highlightableTargets}
+          availableActions={matchState.availableActions}
           onCardClick={onCardClick}
           onCardDoubleClick={onCardDoubleClick}
           onTargetClick={onTargetClick}
+          onAction={onAction}
         />
       </div>
 
@@ -66,9 +71,11 @@ export const PlayerTurnState: React.FC<PlayerTurnStateProps> = ({
             selectedCardInstance={selectedCardInstance}
             selectedCardId={selectedCardId}
             playerState={matchState.playerState}
+            playerCards={playerCards}
             onAction={onAction}
             onClearSelection={onClearSelection}
             isLoading={isLoading}
+            onShowPrizeSelection={onShowPrizeSelection}
           />
         </div>
       )}

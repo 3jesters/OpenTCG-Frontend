@@ -9,6 +9,13 @@ import {
   PlayerState,
   PokemonPosition,
 } from '../../../domain/types/match.types';
+import { ActionData } from '../../../../../../shared/types/common.types';
+import { Attack, CardSummary, CardDetail } from '../../../../../../types';
+
+// Type guard to check if card has attacks property
+const hasAttacks = (card: CardSummary | undefined): card is CardDetail => {
+  return card !== undefined && 'attacks' in card && Array.isArray((card as CardDetail).attacks);
+};
 
 interface ActionPanelProps {
   availableActions: string[];
@@ -16,9 +23,11 @@ interface ActionPanelProps {
   selectedCardInstance?: string | null;
   selectedCardId?: string | null;
   playerState?: PlayerState;
-  onAction: (actionType: PlayerActionType | string, actionData: Record<string, unknown>) => void;
+  playerCards?: Map<string, CardSummary>; // Card data from deck (CardSummary can have attacks if it's actually CardDetail)
+  onAction: (actionType: PlayerActionType | string, actionData: ActionData) => void;
   onClearSelection?: () => void;
   isLoading?: boolean;
+  onShowPrizeSelection?: () => void; // Callback to show prize selection modal
 }
 
 /**
@@ -94,6 +103,30 @@ const getActionRequirements = (actionType: string): {
         needsPokemonCard: true,
         description: 'Select a Pokemon from hand to set as active',
       };
+    case PlayerActionType.DRAW_CARD:
+      return {
+        needsCard: false,
+        needsTarget: false,
+        description: 'Draw one card from the top of your deck',
+      };
+    case PlayerActionType.SELECT_PRIZE:
+      return {
+        needsCard: false,
+        needsTarget: false,
+        description: 'Select a prize card to add to your hand',
+      };
+    case PlayerActionType.DRAW_PRIZE:
+      return {
+        needsCard: false,
+        needsTarget: false,
+        description: 'Draw a prize card',
+      };
+    case PlayerActionType.END_TURN:
+      return {
+        needsCard: false,
+        needsTarget: false,
+        description: 'End your turn and pass control to opponent',
+      };
     default:
       return {
         needsCard: false,
@@ -106,21 +139,30 @@ const getActionRequirements = (actionType: string): {
 export const ActionPanel: React.FC<ActionPanelProps> = ({
   availableActions,
   isPlayerTurn,
-  selectedCardInstance: _selectedCardInstance,
+  selectedCardInstance,
   selectedCardId,
   playerState,
+  playerCards,
   onAction,
   onClearSelection,
   isLoading = false,
+  onShowPrizeSelection,
 }) => {
+  // Check if active Pokemon is selected (instance key starts with "active-")
+  const isActivePokemonSelected = selectedCardInstance?.startsWith('active-') || false;
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showTargetModal, setShowTargetModal] = useState(false);
   const [pendingAction, setPendingAction] = useState<{
     type: string;
-    data: Record<string, unknown>;
+    data: ActionData;
   } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [selectedTarget, setSelectedTarget] = useState<PokemonPosition | null>(null);
+  const [showAttackSelection, setShowAttackSelection] = useState(false);
+  const [selectedAttackIndex, setSelectedAttackIndex] = useState<number | null>(null);
+  
+  // Get active Pokemon card ID for attack selection from playerCards map
+  const activePokemonCardId = playerState?.activePokemon?.cardId;
 
   const clearError = () => {
     setTimeout(() => setErrorMessage(null), 3000);
@@ -138,10 +180,10 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
           targets.push({ position: PokemonPosition.ACTIVE, label: 'Active Pokemon' });
         }
         if (playerState.bench) {
-          playerState.bench.forEach((pokemon, index) => {
+          playerState.bench.forEach((pokemon) => {
             targets.push({
-              position: `BENCH_${index}` as PokemonPosition,
-              label: `Bench ${index + 1} (${pokemon.cardId})`,
+              position: pokemon.position,
+              label: `Bench ${pokemon.position.replace('BENCH_', '')} (${pokemon.cardId})`,
             });
           });
         }
@@ -167,11 +209,25 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
           });
         }
         if (playerState.bench) {
-          playerState.bench.forEach((pokemon, index) => {
+          playerState.bench.forEach((pokemon) => {
             targets.push({
-              position: `BENCH_${index}` as PokemonPosition,
-              label: `Bench ${index + 1} (${pokemon.cardId})`,
+              position: pokemon.position,
+              label: `Bench ${pokemon.position.replace('BENCH_', '')} (${pokemon.cardId})`,
             });
+          });
+        }
+        break;
+
+      case PlayerActionType.ATTACK:
+        // For attacks that need target selection, show opponent's active and bench
+        // Note: opponentState is not available in ActionPanel, so we show generic targets
+        // The backend will handle actual target validation
+        targets.push({ position: PokemonPosition.ACTIVE, label: 'Opponent Active Pokemon' });
+        // Add bench positions (opponent may have up to 5 bench Pokemon)
+        for (let i = 0; i < 5; i++) {
+          targets.push({
+            position: `BENCH_${i}` as PokemonPosition,
+            label: `Opponent Bench ${i + 1}`,
           });
         }
         break;
@@ -179,10 +235,10 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
       case PlayerActionType.RETREAT:
         // Can retreat to any bench Pokemon
         if (playerState.bench && playerState.bench.length > 0) {
-          playerState.bench.forEach((pokemon, index) => {
+          playerState.bench.forEach((pokemon) => {
             targets.push({
-              position: `BENCH_${index}` as PokemonPosition,
-              label: `Bench ${index + 1} (${pokemon.cardId})`,
+              position: pokemon.position,
+              label: `Bench ${pokemon.position.replace('BENCH_', '')} (${pokemon.cardId})`,
             });
           });
         }
@@ -194,10 +250,10 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
           targets.push({ position: PokemonPosition.ACTIVE, label: 'Active Pokemon' });
         }
         if (playerState.bench) {
-          playerState.bench.forEach((pokemon, index) => {
+          playerState.bench.forEach((pokemon) => {
             targets.push({
-              position: `BENCH_${index}` as PokemonPosition,
-              label: `Bench ${index + 1}`,
+              position: pokemon.position,
+              label: `Bench ${pokemon.position.replace('BENCH_', '')}`,
             });
           });
         }
@@ -209,11 +265,11 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
   const handleAction = (actionType: string) => {
     setErrorMessage(null);
     const requirements = getActionRequirements(actionType);
-    const actionData: Record<string, unknown> = {};
+    let actionData: Record<string, unknown> = {};
 
     // Validate card selection for actions that need it
     if (requirements.needsCard && !selectedCardId) {
-      setErrorMessage(`Please select a card first: ${requirements.description}`);
+      setErrorMessage(`Please select a card from your hand first. ${requirements.description}`);
       clearError();
       return;
     }
@@ -231,7 +287,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
         // Check if bench has space
         const benchTargets = getAvailableTargets(actionType);
         if (benchTargets.length === 0) {
-          setErrorMessage('Bench is full (max 5 Pokemon)');
+          setErrorMessage('Cannot play Pokemon: Your bench is full (maximum 5 Pokemon allowed). Retreat or knock out a Pokemon first.');
           clearError();
           return;
         }
@@ -242,7 +298,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
         return;
 
       case PlayerActionType.EVOLVE_POKEMON:
-        actionData.cardId = selectedCardId;
+        actionData.evolutionCardId = selectedCardId;
         // Show target selection (which Pokemon to evolve)
         setPendingAction({ type: actionType, data: actionData });
         setShowTargetModal(true);
@@ -252,7 +308,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
         // Check if there are bench Pokemon to retreat to
         const retreatTargets = getAvailableTargets(actionType);
         if (retreatTargets.length === 0) {
-          setErrorMessage('No bench Pokemon available to retreat to');
+          setErrorMessage('Cannot retreat: You have no Pokemon on your bench to retreat to. You need at least one Pokemon on your bench to retreat.');
           clearError();
           return;
         }
@@ -275,16 +331,54 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
         }
         break;
 
+      case PlayerActionType.SELECT_PRIZE:
+        // Show prize selection modal
+        if (onShowPrizeSelection) {
+          onShowPrizeSelection();
+          return; // Don't execute action yet, wait for prize selection
+        }
+        setErrorMessage('Prize selection is not available');
+        clearError();
+        return;
+
       case PlayerActionType.ATTACK:
-        // Attack doesn't need card selection, but may need target
-        break;
+        // Check if active Pokemon is selected or if we should use active Pokemon
+        if (!playerState?.activePokemon?.cardId) {
+          setErrorMessage('No active Pokemon to attack with. Please select your active Pokemon first.');
+          clearError();
+          return;
+        }
+        
+        // Get card data from playerCards map (already loaded from deck)
+        const activeCard = playerState.activePokemon.cardId 
+          ? playerCards?.get(playerState.activePokemon.cardId)
+          : undefined;
+        
+        // Type guard: check if card has attacks property
+        if (hasAttacks(activeCard) && activeCard.attacks && activeCard.attacks.length > 0) {
+          setShowAttackSelection(true);
+          return; // Don't execute action yet, wait for attack selection
+        }
+        
+        // If card data is not loaded yet, show loading message
+        if (!activeCard && playerState.activePokemon.cardId) {
+          setErrorMessage('Loading Pokemon attacks... Please try again in a moment.');
+          clearError();
+          return;
+        }
+        
+        // If no attacks available, show error
+        setErrorMessage('Active Pokemon has no attacks available');
+        clearError();
+        return;
 
       case PlayerActionType.DRAW_CARD:
       case PlayerActionType.DRAW_INITIAL_CARDS:
       case PlayerActionType.APPROVE_MATCH:
       case PlayerActionType.END_TURN:
       case PlayerActionType.COMPLETE_INITIAL_SETUP:
-        // No additional data needed
+        // No additional data needed - use empty object
+        actionData = {};
         break;
 
       default:
@@ -294,8 +388,8 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
         }
     }
 
-    // Actions that need confirmation
-    const confirmActions = [PlayerActionType.CONCEDE, PlayerActionType.ATTACK];
+    // Actions that need confirmation (ATTACK confirmation happens after attack selection)
+    const confirmActions = [PlayerActionType.CONCEDE];
     if (confirmActions.includes(actionType as PlayerActionType)) {
       setPendingAction({ type: actionType, data: actionData });
       setShowConfirmModal(true);
@@ -321,20 +415,84 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
   const cancelAction = () => {
     setShowConfirmModal(false);
     setShowTargetModal(false);
+    setShowAttackSelection(false);
     setPendingAction(null);
     setSelectedTarget(null);
+    setSelectedAttackIndex(null);
   };
 
-  const confirmTarget = () => {
-    if (!pendingAction || !selectedTarget) {
-      setErrorMessage('Please select a target');
+  // Check if attack needs a target based on attack effects
+  const attackNeedsTarget = (attack: Attack): boolean => {
+    if (!attack.effects || attack.effects.length === 0) {
+      return false; // No effects, defaults to active Pokemon
+    }
+    
+    // Check if any effect requires a target selection (bench Pokemon)
+    return attack.effects.some((effect) => {
+      // If target is "bench" or "opponent_bench", user needs to select
+      return effect.target === 'bench' || effect.target === 'opponent_bench';
+    });
+  };
+
+  // Handle attack selection
+  const handleAttackSelection = (attackIndex: number) => {
+    // Get active Pokemon card from playerCards map
+    const activeCard = activePokemonCardId 
+      ? playerCards?.get(activePokemonCardId)
+      : undefined;
+    
+    // Type guard: check if card has attacks property
+    if (!hasAttacks(activeCard) || !activeCard.attacks || !activeCard.attacks[attackIndex]) {
+      setErrorMessage('Invalid attack selection');
       clearError();
       return;
     }
 
-    const actionData = {
+    const selectedAttack = activeCard.attacks[attackIndex];
+    setSelectedAttackIndex(attackIndex);
+    setShowAttackSelection(false);
+
+    // Check if target is needed
+    if (attackNeedsTarget(selectedAttack)) {
+      // Show target selection for bench Pokemon
+      setPendingAction({
+        type: PlayerActionType.ATTACK,
+        data: { attackIndex },
+      });
+      setShowTargetModal(true);
+    } else {
+      // No target needed, execute attack directly
+      // For attacks on active Pokemon or random, no target selection needed
+      const actionData: ActionData = {
+        attackIndex,
+      };
+      
+      // Actions that need confirmation
+      const confirmActions = [PlayerActionType.ATTACK];
+      if (confirmActions.includes(PlayerActionType.ATTACK)) {
+        setPendingAction({ type: PlayerActionType.ATTACK, data: actionData });
+        setShowConfirmModal(true);
+      } else {
+        onAction(PlayerActionType.ATTACK, actionData);
+        if (onClearSelection) {
+          onClearSelection();
+        }
+      }
+    }
+  };
+
+  const confirmTarget = () => {
+    if (!pendingAction || !selectedTarget) {
+      const actionLabel = pendingAction ? getActionLabel(pendingAction.type) : 'this action';
+      setErrorMessage(`Please select a target before confirming ${actionLabel.toLowerCase()}.`);
+      clearError();
+      return;
+    }
+
+    // Ensure target is always included and is a string
+    const actionData: ActionData = {
       ...pendingAction.data,
-      target: selectedTarget,
+      target: String(selectedTarget),
     };
 
     // Actions that need confirmation after target selection
@@ -348,11 +506,13 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
       setShowTargetModal(false);
       setPendingAction(null);
       setSelectedTarget(null);
+      setSelectedAttackIndex(null);
       if (onClearSelection) {
         onClearSelection();
       }
     }
   };
+
 
   const isActionAvailable = (action: string): boolean => {
     return availableActions.includes(action);
@@ -405,6 +565,14 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
             const requirements = getActionRequirements(actionType);
             const hasRequiredCard = !requirements.needsCard || !!selectedCardId;
 
+            // Check if this action is available for active Pokemon (ATTACK, RETREAT, USE_ABILITY)
+            const isActivePokemonAction = actionType === PlayerActionType.ATTACK || 
+                                         actionType === PlayerActionType.RETREAT || 
+                                         actionType === PlayerActionType.USE_ABILITY;
+            
+            // Highlight active Pokemon actions when active Pokemon is selected
+            const shouldHighlight = isActivePokemonSelected && isActivePokemonAction && available;
+
             // Show tooltip with requirements
             const tooltip = available
               ? requirements.description || `Execute ${getActionLabel(actionType)}`
@@ -414,17 +582,19 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
               <button
                 key={actionType}
                 onClick={() => handleAction(actionType)}
-                disabled={isDisabled || (requirements.needsCard && !selectedCardId)}
+                disabled={isDisabled || (requirements.needsCard && !selectedCardId && !(isActivePokemonSelected && isActivePokemonAction))}
                 className={`
                   px-4 py-2 rounded-lg font-medium text-sm transition-all relative
                   ${
-                    available && hasRequiredCard
-                      ? 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95'
+                    available && (hasRequiredCard || (isActivePokemonSelected && isActivePokemonAction))
+                      ? shouldHighlight
+                        ? 'bg-green-600 text-white hover:bg-green-700 active:scale-95 ring-4 ring-green-300 ring-opacity-75'
+                        : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95'
                       : 'bg-gray-200 text-gray-400 cursor-not-allowed'
                   }
                   ${isLoading ? 'opacity-50 cursor-wait' : ''}
                   ${
-                    requirements.needsCard && !selectedCardId && available
+                    requirements.needsCard && !selectedCardId && available && !isActivePokemonSelected
                       ? 'ring-2 ring-yellow-400'
                       : ''
                   }
@@ -432,7 +602,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
                 title={tooltip}
               >
                 {getActionLabel(actionType)}
-                {requirements.needsCard && !selectedCardId && available && (
+                {requirements.needsCard && !selectedCardId && available && !isActivePokemonSelected && (
                   <span className="absolute -top-1 -right-1 w-3 h-3 bg-yellow-400 rounded-full"></span>
                 )}
               </button>
@@ -447,6 +617,83 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
           </div>
         )}
       </div>
+
+      {/* Attack Selection Modal */}
+      {showAttackSelection && (() => {
+        const activeCard = activePokemonCardId 
+          ? playerCards?.get(activePokemonCardId)
+          : undefined;
+        
+        // Type guard: check if card has attacks property
+        if (!hasAttacks(activeCard) || !activeCard.attacks || activeCard.attacks.length === 0) {
+          return null;
+        }
+        
+        return (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4 max-h-[80vh] overflow-y-auto">
+              <h3 className="text-lg font-semibold text-gray-800 mb-4">
+                Select Attack
+              </h3>
+              <p className="text-gray-600 mb-4 text-sm">
+                Choose which attack to use with your active Pokemon.
+              </p>
+
+              <div className="space-y-3 mb-4">
+                {activeCard.attacks.map((attack: Attack, index: number) => (
+                <button
+                  key={index}
+                  onClick={() => handleAttackSelection(index)}
+                  className={`
+                    w-full px-4 py-3 rounded-lg text-left transition-colors border-2
+                    ${
+                      selectedAttackIndex === index
+                        ? 'bg-blue-600 text-white border-blue-700'
+                        : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 hover:border-gray-300'
+                    }
+                  `}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <h4 className="font-bold text-base mb-1">{attack.name}</h4>
+                      {attack.energyCost && attack.energyCost.length > 0 && (
+                        <div className="flex gap-1 flex-wrap mb-2">
+                          {attack.energyCost.map((energy: string, i: number) => (
+                            <span
+                              key={i}
+                              className="inline-block px-2 py-0.5 rounded text-xs font-semibold bg-gray-200 text-gray-700"
+                            >
+                              {energy}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {attack.damage && (
+                        <div className="text-sm font-semibold text-red-600 mb-1">
+                          Damage: {attack.damage}
+                        </div>
+                      )}
+                      {attack.text && (
+                        <p className="text-xs text-gray-600 mt-1">{attack.text}</p>
+                      )}
+                    </div>
+                  </div>
+                </button>
+                ))}
+              </div>
+
+              <div className="flex gap-3 justify-end">
+                <button
+                  onClick={cancelAction}
+                  className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Target Selection Modal */}
       {showTargetModal && pendingAction && (
@@ -523,6 +770,28 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
               <p className="text-gray-600 mb-6">
                 Are you sure you want to {getActionLabel(pendingAction.type).toLowerCase()}?
               </p>
+              {pendingAction.data.attackIndex !== undefined && (() => {
+                const activeCard = activePokemonCardId 
+                  ? playerCards?.get(activePokemonCardId)
+                  : undefined;
+                
+                const attackIndex = pendingAction.data.attackIndex as number;
+                
+                // Type guard: check if card has attacks property
+                if (hasAttacks(activeCard) && activeCard.attacks && activeCard.attacks[attackIndex]) {
+                  return (
+                    <p className="text-sm text-gray-500 mb-2">
+                      Attack: {activeCard.attacks[attackIndex].name}
+                    </p>
+                  );
+                }
+                
+                return (
+                  <p className="text-sm text-gray-500 mb-2">
+                    Attack: Attack {attackIndex + 1}
+                  </p>
+                );
+              })()}
               {hasTarget && (
                 <p className="text-sm text-gray-500 mb-4">
                   Target: {String(targetValue)}

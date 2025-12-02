@@ -5,4 +5,5 @@
 
 export * from './stateChangeDetection';
 export * from './playerUtils';
+export * from './gameplayActions';
 

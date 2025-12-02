@@ -8,15 +8,13 @@ import { API_ENDPOINTS } from '../../../../shared/constants';
 import {
   GetSetsResponse,
 } from '../../../../types';
+import { SetFilterQueryParams } from '../../../../shared/types/common.types';
 
 /**
  * Get all loaded sets (in memory/cache) with optional filters
  */
-export const getSets = async (filters?: {
-  author?: string;
-  official?: boolean;
-}): Promise<GetSetsResponse> => {
-  const params: Record<string, any> = {};
+export const getSets = async (filters?: SetFilterQueryParams): Promise<GetSetsResponse> => {
+  const params: SetFilterQueryParams = {};
 
   if (filters?.author) params.author = filters.author;
   if (filters?.official !== undefined) params.official = filters.official;
@@ -27,11 +25,8 @@ export const getSets = async (filters?: {
 /**
  * Get all available sets from file system (not necessarily loaded)
  */
-export const getAvailableSets = async (filters?: {
-  author?: string;
-  official?: boolean;
-}): Promise<GetSetsResponse> => {
-  const params: Record<string, any> = {};
+export const getAvailableSets = async (filters?: SetFilterQueryParams): Promise<GetSetsResponse> => {
+  const params: SetFilterQueryParams = {};
 
   if (filters?.author) params.author = filters.author;
   if (filters?.official !== undefined) params.official = filters.official;

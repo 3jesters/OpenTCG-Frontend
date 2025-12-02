@@ -88,9 +88,6 @@ export const useDeckWithCards = (
   // Since CardDetail extends CardSummary, we can use it directly
   const cards = new Map<string, CardSummary>();
   if (deckQuery.data?.cards) {
-    let cardsWithData = 0;
-    let cardsWithoutData = 0;
-    
     deckQuery.data.cards.forEach((deckCard) => {
       // Use card details from deck response if available
       // CardDetail extends CardSummary, so it has all the properties we need
@@ -98,32 +95,18 @@ export const useDeckWithCards = (
         // Always add the card if it exists, even if imageUrl is missing
         // The GameCard component will handle missing imageUrl with fallback
         cards.set(deckCard.cardId, deckCard.card);
-        if (deckCard.card.imageUrl) {
-          cardsWithData++;
-        } else {
+        if (!deckCard.card.imageUrl) {
           // Card data exists but missing imageUrl - log for debugging
           console.warn(`[useDeckWithCards] Card ${deckCard.cardId} (${deckCard.card.name || 'unknown'}) missing imageUrl`, deckCard.card);
-          cardsWithoutData++;
         }
       } else {
         // Card property is missing - this means the API didn't return full card details
         // This could happen if the backend hasn't been updated yet
         console.warn(`[useDeckWithCards] Deck card ${deckCard.cardId} missing card property. API may not be returning full card details.`);
-        cardsWithoutData++;
       }
     });
     
-    // Log summary of card extraction
-    if (deckQuery.data.cards.length > 0) {
-      console.log(`useDeckWithCards: Extracted ${cards.size}/${deckQuery.data.cards.length} cards from deck ${deckId}`, {
-        deckId,
-        totalCardsInDeck: deckQuery.data.cards.length,
-        cardsExtracted: cards.size,
-        cardsWithFullData: cardsWithData,
-        cardsWithoutData,
-        extractedCardIds: Array.from(cards.keys()),
-      });
-    }
+    // Card extraction complete (logging removed for production)
   }
 
   // Determine loading and error states

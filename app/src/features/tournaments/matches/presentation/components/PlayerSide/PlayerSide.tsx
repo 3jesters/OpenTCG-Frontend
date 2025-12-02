@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { PlayerState } from '../../../domain/types/match.types';
+import { PlayerState, PlayerActionType } from '../../../domain/types/match.types';
 import { CardSummary } from '../../../../../../types';
 import { Hand } from '../Hand';
 import { AnimatedHand } from '../AnimatedHand';
@@ -12,15 +12,18 @@ import { DeckPile } from '../DeckPile';
 import { DiscardPile } from '../DiscardPile';
 import { GameCard } from '../GameCard';
 import { PokemonPlaceholder } from '../PokemonPlaceholder';
+import { ActionData } from '../../../../../../shared/types/common.types';
 
 interface PlayerSideProps {
   playerState: PlayerState;
   cards?: Map<string, CardSummary>; // Map of cardId to card data
   selectedCardInstance?: string | null;
   highlightableTargets?: string[];
+  availableActions?: string[]; // Available actions for the current turn
   onCardClick?: (cardId: string, instanceKey: string) => void;
   onCardDoubleClick?: (cardId: string) => void;
   onTargetClick?: (instanceKey: string) => void;
+  onAction?: (actionType: string, actionData: ActionData) => void; // Handler for direct actions like ATTACK
   animatedHand?: string[]; // Optional animated hand for drawing animation
   isAnimatingHand?: boolean; // Whether hand is currently animating
 }
@@ -38,9 +41,11 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
   cards,
   selectedCardInstance,
   highlightableTargets = [],
+  availableActions = [],
   onCardClick,
   onCardDoubleClick,
   onTargetClick,
+  onAction,
   animatedHand,
   isAnimatingHand = false,
 }) => {
@@ -91,15 +96,32 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
                   );
                 }
                 
+                // Check if active Pokemon has available actions (ATTACK, RETREAT, USE_ABILITY)
+                const hasActivePokemonActions = availableActions.some(action => 
+                  action === PlayerActionType.ATTACK || 
+                  action === PlayerActionType.RETREAT || 
+                  action === PlayerActionType.USE_ABILITY
+                );
+                
+                // Active Pokemon is clickable if it has actions available or is a target
+                const isClickable = hasActivePokemonActions || (onTargetClick && isActiveHighlightable);
+
                 return (
                   <div
                     className={`
                       w-24 h-32
                       ${isActiveHighlightable ? 'ring-4 ring-green-500 ring-opacity-75 rounded-lg' : ''}
                       ${isActiveSelected ? 'ring-4 ring-blue-500 ring-opacity-75 rounded-lg' : ''}
-                      ${onTargetClick && isActiveHighlightable ? 'cursor-pointer hover:scale-105 transition-transform' : ''}
+                      ${isClickable ? 'cursor-pointer hover:scale-105 transition-transform' : ''}
                     `}
                     onClick={() => {
+                      // If active Pokemon has actions available, treat it as a card selection
+                      if (hasActivePokemonActions && onCardClick) {
+                        onCardClick(activePokemon.cardId, activeInstanceKey);
+                        return;
+                      }
+                      
+                      // Otherwise, handle as target click if highlighted
                       if (onTargetClick && isActiveHighlightable) {
                         // Use the active instance key or ACTIVE_POSITION if that's what's highlighted
                         const targetKey = isTargetHighlightable(activeInstanceKey) ? activeInstanceKey : 'ACTIVE_POSITION';
@@ -159,7 +181,7 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
             <div className="text-xs text-gray-600 mb-1 font-semibold">
               Your Bench ({playerState.bench?.length || 0}/5)
             </div>
-            <div className="flex gap-2 flex-wrap">
+            <div className="flex gap-2 flex-wrap justify-center">
               {/* Render existing bench Pokemon */}
               {playerState.bench?.map((pokemon) => {
                 const card = cards?.get(pokemon.cardId);

@@ -11,7 +11,7 @@ interface CancelledStateProps {
 }
 
 export const CancelledState: React.FC<CancelledStateProps> = ({
-  matchState,
+  matchState: _matchState,
 }) => {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen p-8">

@@ -5,6 +5,7 @@
 
 import { PlayerActionType } from '../../domain/types/match.types';
 import { executeAction } from './matchesApi';
+import { ActionData } from '../../../../../shared/types/common.types';
 
 export interface ActionExecutionResult {
   success: boolean;
@@ -17,25 +18,39 @@ export interface ActionExecutionResult {
  */
 export function validateActionData(
   actionType: PlayerActionType,
-  actionData: Record<string, unknown>
+  actionData: ActionData
 ): { valid: boolean; error?: string } {
   switch (actionType) {
+    case PlayerActionType.ATTACH_ENERGY:
+      // ATTACH_ENERGY requires energyCardId and target
+      if (!actionData.energyCardId || typeof actionData.energyCardId !== 'string') {
+        return { valid: false, error: 'energyCardId is required' };
+      }
+      if (actionData.target === undefined || actionData.target === null) {
+        return { valid: false, error: 'target is required for ATTACH_ENERGY' };
+      }
+      break;
+
+    case PlayerActionType.EVOLVE_POKEMON:
+      // EVOLVE_POKEMON requires evolutionCardId and target
+      if (!actionData.evolutionCardId || typeof actionData.evolutionCardId !== 'string') {
+        return { valid: false, error: 'evolutionCardId is required' };
+      }
+      if (actionData.target === undefined || actionData.target === null) {
+        return { valid: false, error: 'target is required for EVOLVE_POKEMON' };
+      }
+      break;
+
     case PlayerActionType.PLAY_POKEMON:
     case PlayerActionType.SET_ACTIVE_POKEMON:
-    case PlayerActionType.ATTACH_ENERGY:
     case PlayerActionType.PLAY_TRAINER:
-    case PlayerActionType.EVOLVE_POKEMON:
       if (!actionData.cardId || typeof actionData.cardId !== 'string') {
         return { valid: false, error: 'cardId is required' };
       }
       // Check if target is required for these actions
-      if (
-        actionType === PlayerActionType.PLAY_POKEMON ||
-        actionType === PlayerActionType.EVOLVE_POKEMON ||
-        actionType === PlayerActionType.ATTACH_ENERGY
-      ) {
+      if (actionType === PlayerActionType.PLAY_POKEMON) {
         if (actionData.target === undefined || actionData.target === null) {
-          return { valid: false, error: 'target is required for this action' };
+          return { valid: false, error: 'target is required for PLAY_POKEMON' };
         }
       }
       break;
@@ -52,7 +67,8 @@ export function validateActionData(
     case PlayerActionType.END_TURN:
     case PlayerActionType.COMPLETE_INITIAL_SETUP:
     case PlayerActionType.CONCEDE:
-      // No validation needed
+      // These actions should have empty actionData (or no validation needed)
+      // DRAW_CARD and END_TURN should have empty actionData per guide
       break;
 
     case PlayerActionType.ATTACK:
@@ -74,7 +90,7 @@ export async function executeActionWithRetry(
   matchId: string,
   playerId: string,
   actionType: PlayerActionType,
-  actionData: Record<string, unknown>,
+  actionData: ActionData,
   maxRetries: number = 3
 ): Promise<ActionExecutionResult> {
   // Validate action data

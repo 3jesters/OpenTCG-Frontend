@@ -11,7 +11,7 @@ interface WaitingForPlayersStateProps {
 }
 
 export const WaitingForPlayersState: React.FC<WaitingForPlayersStateProps> = ({
-  matchState,
+  matchState: _matchState,
 }) => {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen p-8">

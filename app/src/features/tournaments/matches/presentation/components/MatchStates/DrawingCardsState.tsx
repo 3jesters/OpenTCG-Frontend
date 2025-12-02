@@ -6,9 +6,9 @@
 import React, { useState, useEffect } from 'react';
 import { MatchStateResponse, PlayerActionType } from '../../../domain/types/match.types';
 import { CardSummary } from '../../../../../../types';
-import { Hand } from '../Hand';
 import { RevealedHand } from '../RevealedHand';
 import { GameBoard } from '../GameBoard';
+import { ActionData } from '../../../../../../shared/types/common.types';
 
 interface DrawingCardsStateProps {
   matchState: MatchStateResponse;
@@ -16,7 +16,7 @@ interface DrawingCardsStateProps {
   opponentCards?: Map<string, CardSummary>;
   isPlayerTurn?: boolean;
   onCardDoubleClick?: (cardId: string) => void;
-  onAction?: (actionType: string, actionData: Record<string, unknown>) => void;
+  onAction?: (actionType: string, actionData: ActionData) => void;
   onCardClick?: (cardId: string, instanceKey: string) => void;
   selectedCardInstance?: string | null;
 }
@@ -125,9 +125,6 @@ export const DrawingCardsState: React.FC<DrawingCardsStateProps> = ({
       onAction(PlayerActionType.DRAW_INITIAL_CARDS, {});
     }
   };
-
-  // Use animated hand during drawing animation, otherwise use actual hand
-  const displayHand = isDrawing ? animatedHand : matchState.playerState.hand;
 
   return (
     <div className="flex flex-col h-full relative">

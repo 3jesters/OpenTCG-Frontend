@@ -11,6 +11,7 @@ import {
   CardDetail,
   GetCardsResponse,
 } from '../../../../types';
+import { CardSearchQueryParams } from '../../../../shared/types/common.types';
 
 /**
  * Search cards with filters
@@ -18,7 +19,7 @@ import {
 export const searchCards = async (
   filters: SearchFilters
 ): Promise<SearchCardsResponse> => {
-  const params: Record<string, any> = {};
+  const params: CardSearchQueryParams = {};
 
   if (filters.query) params.query = filters.query;
   if (filters.cardType) params.cardType = filters.cardType;

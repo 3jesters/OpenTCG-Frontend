@@ -9,6 +9,7 @@ import { CardSummary } from '../../../../../../types';
 import { OpponentSide } from '../OpponentSide';
 import { PlayerSide } from '../PlayerSide';
 import { BattleArena } from '../BattleArena';
+import { ActionData } from '../../../../../../shared/types/common.types';
 
 interface GameBoardProps {
   playerState?: PlayerState;
@@ -17,9 +18,11 @@ interface GameBoardProps {
   opponentCards?: Map<string, CardSummary>; // Opponent's cards map
   selectedCardInstance?: string | null; // Unique identifier for selected card instance
   highlightableTargets?: string[]; // Instance keys of highlightable targets
+  availableActions?: string[]; // Available actions for the current turn
   onCardClick?: (cardId: string, instanceKey: string) => void; // instanceKey is unique identifier for this card instance
   onCardDoubleClick?: (cardId: string) => void; // Handler for double-click to show card details
   onTargetClick?: (instanceKey: string) => void; // Handler for clicking a highlighted target
+  onAction?: (actionType: string, actionData: ActionData) => void; // Handler for direct actions like ATTACK
   animatedHand?: string[]; // Optional animated hand for drawing animation (player)
   isAnimatingHand?: boolean; // Whether player hand is currently animating
   opponentAnimatedHand?: number[]; // Optional animated hand count for opponent (array of counts to animate)
@@ -39,9 +42,11 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   opponentCards,
   selectedCardInstance,
   highlightableTargets = [],
+  availableActions = [],
   onCardClick,
   onCardDoubleClick,
   onTargetClick,
+  onAction,
   animatedHand,
   isAnimatingHand = false,
   opponentAnimatedHand,
@@ -73,9 +78,11 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             cards={playerCards}
             selectedCardInstance={selectedCardInstance}
             highlightableTargets={highlightableTargets}
+            availableActions={availableActions}
             onCardClick={onCardClick}
             onCardDoubleClick={onCardDoubleClick}
             onTargetClick={onTargetClick}
+            onAction={onAction}
             animatedHand={animatedHand}
             isAnimatingHand={isAnimatingHand}
           />

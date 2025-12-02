@@ -3,6 +3,8 @@
  * TypeScript types and interfaces for match domain
  */
 
+import { ActionData } from '../../../../../shared/types/common.types';
+
 /**
  * Match state enum
  */
@@ -128,6 +130,8 @@ export enum PlayerActionType {
   RETREAT = 'RETREAT',
   ATTACK = 'ATTACK',
   USE_ABILITY = 'USE_ABILITY',
+  SELECT_PRIZE = 'SELECT_PRIZE', // Show prize selection modal
+  DRAW_PRIZE = 'DRAW_PRIZE', // Draw a prize card when opponent's Pokemon is knocked out
   END_TURN = 'END_TURN',
   COMPLETE_INITIAL_SETUP = 'COMPLETE_INITIAL_SETUP', // Complete initial setup phase
   CONCEDE = 'CONCEDE',
@@ -208,7 +212,7 @@ export interface ActionSummary {
   playerId: PlayerIdentifier;
   actionType: PlayerActionType;
   timestamp: string; // ISO 8601 date string
-  actionData: Record<string, unknown>;
+  actionData: ActionData;
 }
 
 /**

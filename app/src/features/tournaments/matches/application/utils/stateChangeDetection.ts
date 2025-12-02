@@ -9,6 +9,7 @@ import {
   PlayerActionType,
   PlayerIdentifier,
 } from '../../domain/types/match.types';
+import { ActionData } from '../../../../../shared/types/common.types';
 
 /**
  * Types of state changes that can be detected
@@ -28,7 +29,7 @@ export type StateChangeType =
 export interface StateChange {
   type: StateChangeType;
   description: string;
-  details?: Record<string, unknown>;
+  details?: ActionData;
 }
 
 /**

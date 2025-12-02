@@ -5,6 +5,7 @@
 
 import { CardSummary } from '../../../../../types';
 import { PlayerActionType } from './match.types';
+import { ActionData } from '../../../../../shared/types/common.types';
 
 /**
  * Selection state for click-and-point card selection
@@ -16,7 +17,7 @@ export interface SelectionState {
   highlightableTargets: string[];
   pendingAction: {
     type: PlayerActionType;
-    data: Record<string, unknown>;
+    data: ActionData;
   } | null;
 }
 

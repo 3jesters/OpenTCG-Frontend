@@ -9,6 +9,7 @@ import { CreateMatchRequest } from '../../../domain/types/match.types';
 import { useDecks } from '../../../../../decks/application/hooks';
 import { Deck as DeckEntity } from '../../../../../decks/domain/entities/Deck';
 import { useAuth } from '../../../../../auth/application/hooks';
+import { ErrorWithMessage } from '../../../../../../shared/types/common.types';
 
 interface CreateMatchModalProps {
   isOpen: boolean;
@@ -44,8 +45,9 @@ export const CreateMatchModal: React.FC<CreateMatchModalProps> = ({
       
       setSelectedDeckId('');
       onClose();
-    } catch (err: any) {
-      setError(err.message || 'Failed to create match');
+    } catch (err: unknown) {
+      const error = err as ErrorWithMessage;
+      setError(error.message || 'Failed to create match');
     }
   };
 

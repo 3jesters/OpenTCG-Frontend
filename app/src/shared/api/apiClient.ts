@@ -6,6 +6,7 @@
 import axios, { AxiosInstance, AxiosError, AxiosRequestConfig } from 'axios';
 import { API_BASE_URL } from '../constants';
 import { ApiError } from '../../types';
+import { ApiQueryParams, ApiRequestBody } from '../types/common.types';
 
 /**
  * Custom error class for API errors
@@ -90,7 +91,7 @@ export class ApiClient {
   /**
    * Generic GET request
    */
-  async get<T>(endpoint: string, params?: Record<string, any>): Promise<T> {
+  async get<T>(endpoint: string, params?: ApiQueryParams): Promise<T> {
     const config: AxiosRequestConfig = {};
     
     if (params) {
@@ -102,7 +103,7 @@ export class ApiClient {
           }
           return acc;
         },
-        {} as Record<string, any>
+        {} as ApiQueryParams
       );
       
       config.params = filteredParams;
@@ -115,7 +116,7 @@ export class ApiClient {
   /**
    * Generic POST request
    */
-  async post<T>(endpoint: string, data?: any): Promise<T> {
+  async post<T>(endpoint: string, data?: ApiRequestBody): Promise<T> {
     const response = await this.client.post<T>(endpoint, data);
     return response.data;
   }
@@ -123,7 +124,7 @@ export class ApiClient {
   /**
    * Generic PUT request
    */
-  async put<T>(endpoint: string, data?: any): Promise<T> {
+  async put<T>(endpoint: string, data?: ApiRequestBody): Promise<T> {
     const response = await this.client.put<T>(endpoint, data);
     return response.data;
   }
@@ -131,7 +132,7 @@ export class ApiClient {
   /**
    * Generic PATCH request
    */
-  async patch<T>(endpoint: string, data?: any): Promise<T> {
+  async patch<T>(endpoint: string, data?: ApiRequestBody): Promise<T> {
     const response = await this.client.patch<T>(endpoint, data);
     return response.data;
   }

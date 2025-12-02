@@ -3,7 +3,7 @@
  */
 
 import { CardType, PokemonType, Rarity } from './enums';
-import { CardSummary, CardDetail } from './card.types';
+import { CardSummary } from './card.types';
 import { CardSet } from './set.types';
 
 /**

@@ -10,12 +10,13 @@ import {
   MatchStateResponse,
   PlayerActionType,
 } from '../../domain/types/match.types';
+import { ActionData } from '../../../../../shared/types/common.types';
 
 interface ExecuteActionParams {
   matchId: string;
   playerId: string;
   actionType: PlayerActionType | string;
-  actionData: Record<string, unknown>;
+  actionData: ActionData;
 }
 
 interface UseMatchActionsOptions {
@@ -64,7 +65,7 @@ export const useMatchActions = (options?: UseMatchActionsOptions) => {
       matchId: string,
       playerId: string,
       actionType: PlayerActionType | string,
-      actionData: Record<string, unknown> = {}
+      actionData: ActionData = {}
     ) => {
       return mutation.mutateAsync({
         matchId,

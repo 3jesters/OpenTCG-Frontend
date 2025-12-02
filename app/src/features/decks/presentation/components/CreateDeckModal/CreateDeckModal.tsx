@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { useCreateDeck, useValidateDeck } from '../../../application/hooks';
 import { CreateDeckRequest } from '../../../domain/types/deck.types';
+import { ErrorWithMessage } from '../../../../../shared/types/common.types';
 
 interface CreateDeckModalProps {
   isOpen: boolean;
@@ -49,16 +50,16 @@ export const CreateDeckModal: React.FC<CreateDeckModalProps> = ({
       if (tournamentId && newDeck.id) {
         try {
           await validateDeck.mutateAsync({ id: newDeck.id, tournamentId });
-        } catch (validationErr) {
+        } catch {
           // Validation errors are expected for empty decks, so we don't show them
-          console.log('Deck validation:', validationErr);
         }
       }
       
       setDeckName('');
       onClose();
-    } catch (err: any) {
-      setError(err.message || 'Failed to create deck');
+    } catch (err: unknown) {
+      const error = err as ErrorWithMessage;
+      setError(error.message || 'Failed to create deck');
     }
   };
 

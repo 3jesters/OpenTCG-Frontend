@@ -3,7 +3,8 @@
  * Displays deck count and face-down card stack
  */
 
-import React from 'react';
+import React, { useState } from 'react';
+import { CARD_BACK_IMAGE_URL } from '../../../../../../shared/constants/cards';
 
 interface DeckPileProps {
   deckCount: number;
@@ -19,8 +20,10 @@ interface DeckPileProps {
 export const DeckPile: React.FC<DeckPileProps> = ({
   deckCount,
   onClick,
-  isOpponent = false,
+  isOpponent: _isOpponent = false,
 }) => {
+  const [imageError, setImageError] = useState(false);
+
   return (
     <div
       className={`
@@ -33,18 +36,47 @@ export const DeckPile: React.FC<DeckPileProps> = ({
     >
       {/* Face-down card stack visual */}
       <div className="relative w-16 h-20 mb-2">
-        {/* Base card */}
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-blue-800 rounded-lg shadow-lg border-2 border-blue-900">
-          <div className="w-full h-full flex items-center justify-center">
-            <div className="text-white text-2xl font-bold">?</div>
-          </div>
+        {/* Base card with card back image */}
+        <div className="absolute inset-0 rounded-lg shadow-lg border-2 border-gray-800 overflow-hidden">
+          {!imageError ? (
+            <img
+              src={CARD_BACK_IMAGE_URL}
+              alt="Card Back"
+              className="w-full h-full object-cover"
+              onError={() => setImageError(true)}
+            />
+          ) : (
+            <div className="w-full h-full bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center">
+              <div className="text-white text-2xl font-bold">?</div>
+            </div>
+          )}
         </div>
         {/* Stack effect - additional cards behind */}
         {deckCount > 1 && (
           <>
-            <div className="absolute top-1 left-1 right-1 bottom-1 bg-gradient-to-br from-blue-700 to-blue-900 rounded-lg border-2 border-blue-800 opacity-80"></div>
+            <div className="absolute top-1 left-1 right-1 bottom-1 rounded-lg border-2 border-gray-700 opacity-80 overflow-hidden">
+              {!imageError ? (
+                <img
+                  src={CARD_BACK_IMAGE_URL}
+                  alt="Card Back"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-blue-700 to-blue-900"></div>
+              )}
+            </div>
             {deckCount > 2 && (
-              <div className="absolute top-2 left-2 right-2 bottom-2 bg-gradient-to-br from-blue-800 to-blue-950 rounded-lg border-2 border-blue-700 opacity-60"></div>
+              <div className="absolute top-2 left-2 right-2 bottom-2 rounded-lg border-2 border-gray-600 opacity-60 overflow-hidden">
+                {!imageError ? (
+                  <img
+                    src={CARD_BACK_IMAGE_URL}
+                    alt="Card Back"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-blue-800 to-blue-950"></div>
+                )}
+              </div>
             )}
           </>
         )}

@@ -11,7 +11,7 @@ interface DeckValidationStateProps {
 }
 
 export const DeckValidationState: React.FC<DeckValidationStateProps> = ({
-  matchState,
+  matchState: _matchState,
 }) => {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen p-8">

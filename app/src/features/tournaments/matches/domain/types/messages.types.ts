@@ -3,6 +3,8 @@
  * Types for message/notification system
  */
 
+import { ActionData } from '../../../../../shared/types/common.types';
+
 /**
  * Message type enum
  */
@@ -26,6 +28,6 @@ export interface Message {
   timestamp: number;
   autoDismiss?: boolean;
   dismissAfter?: number; // milliseconds
-  details?: Record<string, unknown>;
+  details?: ActionData;
 }
 

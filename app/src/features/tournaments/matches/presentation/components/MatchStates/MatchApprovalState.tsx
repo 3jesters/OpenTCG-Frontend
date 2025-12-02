@@ -5,10 +5,11 @@
 
 import React from 'react';
 import { MatchStateResponse, PlayerActionType } from '../../../domain/types/match.types';
+import { ActionData } from '../../../../../../shared/types/common.types';
 
 interface MatchApprovalStateProps {
   matchState: MatchStateResponse;
-  onAction?: (actionType: string, actionData: Record<string, unknown>) => void;
+  onAction?: (actionType: string, actionData: ActionData) => void;
 }
 
 export const MatchApprovalState: React.FC<MatchApprovalStateProps> = ({
@@ -116,5 +117,6 @@ export const MatchApprovalState: React.FC<MatchApprovalStateProps> = ({
 };
 
 export default MatchApprovalState;
+
 
 

@@ -81,7 +81,7 @@ export const PlayerArea: React.FC<PlayerAreaProps> = ({
           />
         ) : (
           <Hand
-            cardIds={Array(state.handCount).fill('')}
+            cardIds={opponentState?.revealedHand || []}
             cards={cards}
             isOpponent={isOpponent}
             onCardDoubleClick={onCardDoubleClick}

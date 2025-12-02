@@ -8,6 +8,7 @@ import { useJoinMatch } from '../../../application/hooks';
 import { useDecks } from '../../../../../decks/application/hooks';
 import { Deck as DeckEntity } from '../../../../../decks/domain/entities/Deck';
 import { useAuth } from '../../../../../auth/application/hooks';
+import { ErrorWithMessage } from '../../../../../../shared/types/common.types';
 
 interface JoinMatchModalProps {
   isOpen: boolean;
@@ -51,8 +52,9 @@ export const JoinMatchModal: React.FC<JoinMatchModalProps> = ({
       
       setSelectedDeckId('');
       onClose();
-    } catch (err: any) {
-      setError(err.message || 'Failed to join match');
+    } catch (err: unknown) {
+      const error = err as ErrorWithMessage;
+      setError(error.message || 'Failed to join match');
     }
   };
 

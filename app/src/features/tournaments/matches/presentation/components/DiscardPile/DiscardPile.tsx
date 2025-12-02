@@ -23,7 +23,7 @@ export const DiscardPile: React.FC<DiscardPileProps> = ({
   discardCount,
   topCard,
   onClick,
-  isOpponent = false,
+  isOpponent: _isOpponent = false,
 }) => {
   return (
     <div

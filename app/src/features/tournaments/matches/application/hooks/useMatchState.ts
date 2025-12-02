@@ -56,16 +56,22 @@ export const useMatchState = (
     onStateChangeRef.current = onStateChange;
   }, [onStateUpdate, onStateChange]);
 
-  // Determine polling interval based on match state
-  // Following the guide: 1-2 seconds for active play, 5 seconds for waiting
+  // Determine polling interval based on match state and turn status
+  // When it's the current player's turn, poll every 5 seconds (no need for frequent updates)
+  // When it's the opponent's turn, poll more frequently to detect when it becomes our turn
   const getPollingInterval = useCallback(
-    (state: MatchState | undefined): number => {
+    (state: MatchState | undefined, isMyTurn: boolean): number => {
       if (!state) return pollingInterval || 5000; // Default 5 seconds
 
     switch (state) {
       case MatchState.PLAYER_TURN:
       case MatchState.BETWEEN_TURNS:
-          return pollingInterval || 1500; // 1.5 seconds for active play (per guide)
+          // If it's my turn, poll every 5 seconds (no need for frequent updates)
+          // If it's opponent's turn, poll more frequently to detect turn change
+          if (isMyTurn) {
+            return pollingInterval || 5000; // 5 seconds when it's my turn
+          }
+          return pollingInterval || 1500; // 1.5 seconds when waiting for opponent
       case MatchState.WAITING_FOR_PLAYERS:
       case MatchState.DECK_VALIDATION:
       case MatchState.MATCH_APPROVAL:
@@ -103,7 +109,11 @@ export const useMatchState = (
       }
       
       const state = query.state.data?.state;
-      const interval = getPollingInterval(state);
+      const currentPlayer = query.state.data?.currentPlayer;
+      const isMyTurnNow = currentPlayer && playerId 
+        ? isMyTurn(currentPlayer, playerId) 
+        : false;
+      const interval = getPollingInterval(state, isMyTurnNow);
       
       // Stop polling if interval is 0
       if (interval === 0) {

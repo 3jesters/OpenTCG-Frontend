@@ -4,6 +4,7 @@
  */
 
 import { Message, MessageType } from '../../domain/types/messages.types';
+import { ActionData } from '../../../../../shared/types/common.types';
 
 const MAX_MESSAGES = 5;
 const DEFAULT_DISMISS_TIME = 5000; // 5 seconds
@@ -25,7 +26,7 @@ class MessageStore {
       title?: string;
       autoDismiss?: boolean;
       dismissAfter?: number;
-      details?: Record<string, unknown>;
+      details?: ActionData;
     }
   ): string {
     const id = `msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;

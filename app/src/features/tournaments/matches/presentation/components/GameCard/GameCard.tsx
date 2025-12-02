@@ -7,6 +7,7 @@ import React, { useState, useEffect } from 'react';
 import { PokemonInPlay, StatusEffect } from '../../../domain/types/match.types';
 import { CardSummary } from '../../../../../../types';
 import { API_BASE_URL } from '../../../../../../shared/constants/api';
+import { CARD_BACK_IMAGE_URL } from '../../../../../../shared/constants/cards';
 
 interface GameCardProps {
   cardId: string;
@@ -49,16 +50,7 @@ export const GameCard: React.FC<GameCardProps> = ({
     setImageError(false);
   }, [card?.imageUrl, imageUrl]);
   
-  // Debug logging (remove in production)
-  useEffect(() => {
-    if (!card) {
-      console.warn(`[GameCard] No card data for cardId: ${cardId}`);
-    } else if (!card.imageUrl) {
-      console.warn(`[GameCard] Card ${cardId} (${card.name}) has no imageUrl`, card);
-    } else {
-      console.log(`[GameCard] Card ${cardId} (${card.name}) imageUrl: ${card.imageUrl}`);
-    }
-  }, [card, cardId]);
+  // Debug logging removed for production
 
   const getStatusEffectColor = (status: StatusEffect): string => {
     switch (status) {
@@ -136,9 +128,26 @@ export const GameCard: React.FC<GameCardProps> = ({
       title={!isFaceDown && onDoubleClick ? 'Double-click to view details' : undefined}
     >
       {isFaceDown ? (
-        // Face-down card (opponent hand)
-        <div className="w-full h-full aspect-[3/4] bg-gradient-to-br from-blue-600 to-blue-800 rounded-lg flex items-center justify-center">
-          <div className="text-white text-2xl font-bold">?</div>
+        // Face-down card (opponent hand) - show card back image
+        <div className="relative w-full h-full aspect-[3/4] rounded-lg overflow-hidden">
+          <img
+            src={CARD_BACK_IMAGE_URL}
+            alt="Card Back"
+            className="w-full h-full object-cover"
+            style={{ transform: 'scaleX(1)' }}
+            onError={(e) => {
+              // Fallback to gradient if image fails to load
+              const target = e.currentTarget;
+              target.style.display = 'none';
+              const fallback = target.parentElement?.querySelector('.card-back-fallback');
+              if (fallback) {
+                (fallback as HTMLElement).style.display = 'flex';
+              }
+            }}
+          />
+          <div className="card-back-fallback absolute inset-0 bg-gradient-to-br from-blue-600 to-blue-800 rounded-lg flex items-center justify-center" style={{ display: 'none' }}>
+            <div className="text-white text-2xl font-bold">?</div>
+          </div>
         </div>
       ) : (
         <>
@@ -179,10 +188,8 @@ export const GameCard: React.FC<GameCardProps> = ({
                 onLoad={() => {
                   setImageLoaded(true);
                   setImageError(false);
-                  console.log(`[GameCard] Image loaded successfully for ${card?.name || cardId}: ${imageUrl}`);
                 }}
-                onError={(e) => {
-                  console.error(`[GameCard] Failed to load image for card ${cardId} (${card?.name || 'unknown'}): ${imageUrl}`, e);
+                onError={() => {
                   setImageError(true);
                   setImageLoaded(false);
                 }}

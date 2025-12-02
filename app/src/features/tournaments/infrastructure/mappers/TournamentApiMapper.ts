@@ -3,12 +3,12 @@
  * Maps API response to domain Tournament type
  */
 
-import { Tournament } from '../../domain/types/tournament.types';
+import { Tournament, TournamentStatus } from '../../domain/types/tournament.types';
 
 /**
  * API Response structure (from backend)
  */
-interface TournamentApiResponse {
+export interface TournamentApiResponse {
   id: string;
   name: string;
   status: string;
@@ -66,7 +66,7 @@ export class TournamentApiMapper {
     return {
       id: apiResponse.id,
       name: apiResponse.name,
-      status: apiResponse.status as any, // Will be validated by TournamentStatus enum
+      status: apiResponse.status as TournamentStatus, // Will be validated by TournamentStatus enum
       format: apiResponse.format,
       regulationMark: apiResponse.regulationMarks?.[0], // Take first regulation mark
       startDate: apiResponse.startDate,

@@ -6,6 +6,7 @@
 import React from 'react';
 import { MatchState, MatchStateResponse } from '../../../domain/types/match.types';
 import { CardSummary } from '../../../../../../types';
+import { ActionData } from '../../../../../../shared/types/common.types';
 import { WaitingForPlayersState } from '../MatchStates/WaitingForPlayersState';
 import { DeckValidationState } from '../MatchStates/DeckValidationState';
 import { MatchApprovalState } from '../MatchStates/MatchApprovalState';
@@ -31,9 +32,10 @@ interface MatchStateRouterProps {
   onCardClick?: (cardId: string, instanceKey: string) => void;
   onCardDoubleClick?: (cardId: string) => void;
   onTargetClick?: (instanceKey: string) => void;
-  onAction: (actionType: string, actionData: Record<string, unknown>) => void;
+  onAction: (actionType: string, actionData: ActionData) => void;
   onClearSelection?: () => void;
   isLoading?: boolean;
+  onShowPrizeSelection?: () => void;
 }
 
 export const MatchStateRouter: React.FC<MatchStateRouterProps> = ({
@@ -51,6 +53,7 @@ export const MatchStateRouter: React.FC<MatchStateRouterProps> = ({
   onAction,
   onClearSelection,
   isLoading,
+  onShowPrizeSelection,
 }) => {
   const commonProps = {
     matchState,
@@ -144,6 +147,7 @@ export const MatchStateRouter: React.FC<MatchStateRouterProps> = ({
           onAction={onAction}
           onClearSelection={onClearSelection}
           isLoading={isLoading}
+          onShowPrizeSelection={onShowPrizeSelection}
         />
       );
 

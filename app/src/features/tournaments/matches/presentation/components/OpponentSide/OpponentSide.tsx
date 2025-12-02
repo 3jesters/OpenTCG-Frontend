@@ -7,7 +7,6 @@ import React from 'react';
 import { OpponentState } from '../../../domain/types/match.types';
 import { CardSummary } from '../../../../../../types';
 import { Hand } from '../Hand';
-import { AnimatedHand } from '../AnimatedHand';
 import { DeckPile } from '../DeckPile';
 import { DiscardPile } from '../DiscardPile';
 import { GameCard } from '../GameCard';
@@ -53,50 +52,12 @@ export const OpponentSide: React.FC<OpponentSideProps> = ({
             <div className="text-xs text-gray-600 mb-1 font-semibold">
               Opponent Hand ({isAnimatingHand && animatedHand ? animatedHand.length : opponentState.handCount})
             </div>
-            {opponentState.revealedHand && opponentState.revealedHand.length > 0 ? (
-              <Hand
-                cardIds={opponentState.revealedHand}
-                cards={cards}
-                isOpponent={true}
-                onCardDoubleClick={onCardDoubleClick}
-              />
-            ) : (
-              <div className="flex gap-2 items-center mt-2">
-                {Array.from({ 
-                  length: Math.min(
-                    isAnimatingHand && animatedHand ? animatedHand.length : opponentState.handCount, 
-                    7
-                  ) 
-                }).map((_, index) => (
-                  <div 
-                    key={index} 
-                    className={`w-16 h-24 ${
-                      isAnimatingHand && animatedHand && index < animatedHand.length
-                        ? 'card-draw'
-                        : ''
-                    }`}
-                    style={{
-                      animationDelay: isAnimatingHand && animatedHand && index < animatedHand.length
-                        ? `${index * 150}ms`
-                        : '0ms',
-                      animationFillMode: isAnimatingHand && animatedHand && index < animatedHand.length
-                        ? 'forwards'
-                        : 'none',
-                    }}
-                  >
-                    <GameCard
-                      cardId=""
-                      isFaceDown
-                    />
-                  </div>
-                ))}
-                {(isAnimatingHand && animatedHand ? animatedHand.length : opponentState.handCount) > 7 && (
-                  <div className="text-xs text-gray-500 ml-2">
-                    +{(isAnimatingHand && animatedHand ? animatedHand.length : opponentState.handCount) - 7} more
-                  </div>
-                )}
-              </div>
-            )}
+            <Hand
+              cardIds={opponentState.revealedHand || []}
+              cards={cards}
+              isOpponent={true}
+              onCardDoubleClick={onCardDoubleClick}
+            />
           </div>
 
           {/* Bench Pokemon */}
@@ -104,7 +65,7 @@ export const OpponentSide: React.FC<OpponentSideProps> = ({
             <div className="text-xs text-gray-600 mb-1 font-semibold">
               Opponent Bench ({opponentState.bench?.length || 0}/5)
             </div>
-            <div className="flex gap-2 flex-wrap">
+            <div className="flex gap-2 flex-wrap justify-center">
               {/* Render existing bench Pokemon */}
               {opponentState.bench?.map((pokemon) => {
                 const card = cards?.get(pokemon.cardId);

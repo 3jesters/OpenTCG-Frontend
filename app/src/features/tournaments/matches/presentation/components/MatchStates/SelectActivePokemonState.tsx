@@ -8,6 +8,7 @@ import { MatchStateResponse, PlayerActionType, PokemonPosition } from '../../../
 import { CardSummary } from '../../../../../../types';
 import { CardType } from '../../../../../../types/enums';
 import { GameBoard } from '../GameBoard';
+import { ActionData } from '../../../../../../shared/types/common.types';
 
 interface SelectActivePokemonStateProps {
   matchState: MatchStateResponse;
@@ -18,7 +19,7 @@ interface SelectActivePokemonStateProps {
   onCardClick?: (cardId: string, instanceKey: string) => void;
   onCardDoubleClick?: (cardId: string) => void;
   onTargetClick?: (instanceKey: string) => void;
-  onAction?: (actionType: string, actionData: Record<string, unknown>) => void;
+  onAction?: (actionType: string, actionData: ActionData) => void;
 }
 
 export const SelectActivePokemonState: React.FC<SelectActivePokemonStateProps> = ({

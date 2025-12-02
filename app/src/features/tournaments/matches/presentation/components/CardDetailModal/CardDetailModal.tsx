@@ -5,6 +5,7 @@
 
 import React, { useEffect } from 'react';
 import { CardDetail } from '../../../../../../types';
+import { ColorMap } from '../../../../../../shared/types/common.types';
 
 interface CardDetailModalProps {
   isOpen: boolean;
@@ -56,7 +57,7 @@ const formatEnergyType = (type: string) => {
  */
 const getPokemonTypeColor = (type?: string) => {
   if (!type) return 'bg-gray-500';
-  const colors: Record<string, string> = {
+  const colors: ColorMap = {
     GRASS: 'bg-green-500',
     FIRE: 'bg-red-500',
     WATER: 'bg-blue-500',

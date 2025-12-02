@@ -3,6 +3,8 @@
  * Functions for formatting data for display
  */
 
+import { CountMap } from '../types/common.types';
+
 /**
  * Format a date string to a localized date
  */
@@ -86,7 +88,7 @@ export const formatEnumValue = (value: string): string => {
 export const formatEnergyCost = (energyCost: string[]): string => {
   if (!energyCost || energyCost.length === 0) return 'Free';
   
-  const counts: Record<string, number> = {};
+  const counts: CountMap = {};
   energyCost.forEach((type) => {
     counts[type] = (counts[type] || 0) + 1;
   });

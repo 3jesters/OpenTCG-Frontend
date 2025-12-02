@@ -3,7 +3,7 @@
  * Displays player hand with horizontal scroll
  */
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { GameCard } from '../GameCard';
 import { CardSummary } from '../../../../../../types';
 
@@ -24,28 +24,17 @@ export const Hand: React.FC<HandProps> = ({
   onCardDoubleClick,
   selectedCardInstance,
 }) => {
-  // Debug: Log card data availability
-  React.useEffect(() => {
-    if (cardIds.length > 0) {
-      const cardsFound = cardIds.filter(id => cards?.has(id)).length;
-      const cardsMissing = cardIds.filter(id => !cards?.has(id)).length;
-      console.log(`Hand: ${cardsFound}/${cardIds.length} cards found in cards Map`, {
-        totalCardIds: cardIds.length,
-        cardsFound,
-        cardsMissing,
-        cardsMapSize: cards?.size || 0,
-        missingCardIds: cardIds.filter(id => !cards?.has(id)),
-        availableCardIds: cards ? Array.from(cards.keys()) : [],
-      });
-    }
-  }, [cardIds, cards]);
 
   if (isOpponent) {
-    // Opponent hand - show face-down cards
+    // Opponent hand - show face-down cards, centered
+    if (cardIds.length === 0) {
+      return <div className="h-24 flex items-center justify-center text-gray-400 text-sm">No cards in hand</div>;
+    }
+
     return (
-      <div className="flex gap-2 items-center">
+      <div className="flex gap-2 items-center justify-center flex-wrap">
         {cardIds.map((cardId, index) => (
-          <div key={`${cardId}-${index}`} className="w-16 h-24">
+          <div key={`${cardId}-${index}`} className="w-16 h-24 flex-shrink-0">
             <GameCard 
               cardId={cardId} 
               card={cards?.get(cardId)} 
@@ -58,10 +47,14 @@ export const Hand: React.FC<HandProps> = ({
     );
   }
 
-  // Player hand - show cards face-up with horizontal scroll
+  // Player hand - show cards face-up with horizontal scroll, always centered
+  if (cardIds.length === 0) {
+    return <div className="h-28 flex items-center justify-center text-gray-400 text-sm">No cards in hand</div>;
+  }
+
   return (
     <div className="overflow-x-auto pb-2">
-      <div className="flex gap-3 min-w-max px-2">
+      <div className="flex gap-3 min-w-max px-2 justify-center mx-auto">
         {cardIds.map((cardId, index) => {
           const instanceKey = `hand-${index}-${cardId}`;
           return (

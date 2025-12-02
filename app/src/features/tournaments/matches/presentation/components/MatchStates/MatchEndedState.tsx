@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { MatchStateResponse, MatchResult, PlayerIdentifier } from '../../../domain/types/match.types';
+import { MatchStateResponse } from '../../../domain/types/match.types';
 import { CardSummary } from '../../../../../../types';
 import { GameBoard } from '../GameBoard';
 
@@ -18,15 +18,11 @@ interface MatchEndedStateProps {
 
 export const MatchEndedState: React.FC<MatchEndedStateProps> = ({
   matchState,
-  playerId,
+  playerId: _playerId,
   playerCards,
   opponentCards,
   onCardDoubleClick,
 }) => {
-  // Determine if player won
-  const isPlayer1 = playerId?.includes('1') || playerId?.toUpperCase().includes('PLAYER1');
-  const isPlayer2 = playerId?.includes('2') || playerId?.toUpperCase().includes('PLAYER2');
-  
   // Note: Match result would come from matchState if available
   // For now, we'll show a generic end screen
   const getWinnerMessage = (): string => {

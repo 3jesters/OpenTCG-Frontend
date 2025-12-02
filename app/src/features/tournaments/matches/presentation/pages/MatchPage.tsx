@@ -7,18 +7,22 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMatchState, useMatchActions, useStartMatch, useMatchDecks } from '../../application/hooks';
-import { PlayerActionType, PlayerState, PokemonPosition } from '../../domain/types/match.types';
-import { CardSummary, CardDetail } from '../../../../../types';
+import { PlayerActionType, PokemonPosition } from '../../domain/types/match.types';
+import { CardDetail, CardSummary } from '../../../../../types';
+import { ActionData } from '../../../../../shared/types/common.types';
 import { SelectionState } from '../../domain/types/selection.types';
 import { messageStore } from '../../application/state/messageStore';
 import { MessageType } from '../../domain/types/messages.types';
 import { getSelectionMode, getHighlightableTargets } from '../../application/utils/selectionUtils';
+import { CardType } from '../../../../../types';
+import { TurnPhase } from '../../domain/types/match.types';
 import { MatchStateRouter } from '../components/MatchStateRouter';
 import { MatchStatusBar } from '../components/MatchStatusBar';
 import { CoinFlip } from '../components/CoinFlip';
 import { CardDetailModal } from '../components/CardDetailModal';
 import { StateChangeNotification } from '../components/StateChangeNotification';
 import { MessageQueue } from '../components/MessageQueue';
+import { PrizeSelectionModal } from '../components/PrizeSelectionModal';
 import { StateChange } from '../../application/utils/stateChangeDetection';
 import { PlayerIdentifier } from '../../domain/types/match.types';
 import { useAuth } from '../../../../auth/application/hooks';
@@ -43,6 +47,7 @@ export const MatchPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [selectedCardDetail, setSelectedCardDetail] = useState<CardDetail | null>(null);
   const [stateChanges, setStateChanges] = useState<StateChange[]>([]);
+  const [showPrizeSelection, setShowPrizeSelection] = useState(false);
 
   // Invalidate and refetch all match-related cache on mount
   useEffect(() => {
@@ -69,7 +74,6 @@ export const MatchPage: React.FC = () => {
     isLoading,
     error,
     isPolling,
-    stateChanges: detectedChanges,
     isMyTurn,
   } = useMatchState(matchId, playerId, {
     enabled: !!matchId && !!playerId,
@@ -87,6 +91,7 @@ export const MatchPage: React.FC = () => {
 
   // Use matchState from useMatchDecks if available, otherwise fallback to matchStateData
   const currentMatchState = matchState || matchStateData;
+
 
   const { execute, isExecuting } = useMatchActions({
     onSuccess: () => {
@@ -132,17 +137,115 @@ export const MatchPage: React.FC = () => {
   }, [errorMessage]);
 
   /**
+   * Clear selection
+   */
+  const handleClearSelection = useCallback(() => {
+    setSelectionState({
+      selectedCardInstance: null,
+      selectedCard: null,
+      selectionMode: null,
+      highlightableTargets: [],
+      pendingAction: null,
+    });
+  }, []);
+
+  /**
+   * Get a clear explanation of why a card cannot be played
+   */
+  const getCardPlayabilityReason = useCallback(
+    (card: CardSummary, availableActions: string[], phase?: TurnPhase): string => {
+      const cardType = card.cardType;
+      const phaseName = phase ? phase.toLowerCase() : 'current';
+
+      // Check card type and provide specific reasons
+      if (cardType === CardType.ENERGY) {
+        if (!availableActions.includes(PlayerActionType.ATTACH_ENERGY)) {
+          if (phase === TurnPhase.ATTACK || phase === TurnPhase.END) {
+            return `Energy cards can only be attached during the Setup phase. You are currently in the ${phaseName} phase.`;
+          }
+          if (phase === TurnPhase.DRAW) {
+            return `Energy cards can only be attached during the Setup phase. Please complete the Draw phase first.`;
+          }
+          return `Energy cards cannot be attached right now. Energy can only be attached during the Setup phase of your turn.`;
+        }
+      }
+
+      if (cardType === CardType.POKEMON) {
+        const canEvolve = card.evolvesFrom && availableActions.includes(PlayerActionType.EVOLVE_POKEMON);
+        const canPlay = availableActions.includes(PlayerActionType.PLAY_POKEMON);
+        const canSetActive = availableActions.includes(PlayerActionType.SET_ACTIVE_POKEMON);
+
+        if (!canEvolve && !canPlay && !canSetActive) {
+          if (phase === TurnPhase.ATTACK || phase === TurnPhase.END) {
+            return `Pokemon cards can only be played during the Setup phase. You are currently in the ${phaseName} phase.`;
+          }
+          if (phase === TurnPhase.DRAW) {
+            return `Pokemon cards can only be played during the Setup phase. Please complete the Draw phase first.`;
+          }
+          return `This Pokemon cannot be played right now. Pokemon can only be played during the Setup phase of your turn.`;
+        }
+      }
+
+      if (cardType === CardType.TRAINER) {
+        if (!availableActions.includes(PlayerActionType.PLAY_TRAINER)) {
+          if (phase === TurnPhase.ATTACK || phase === TurnPhase.END) {
+            return `Trainer cards can only be played during the Setup phase. You are currently in the ${phaseName} phase.`;
+          }
+          if (phase === TurnPhase.DRAW) {
+            return `Trainer cards can only be played during the Setup phase. Please complete the Draw phase first.`;
+          }
+          return `Trainer cards cannot be played right now. Trainers can only be played during the Setup phase of your turn.`;
+        }
+      }
+
+      // Generic fallback
+      return `This card cannot be played right now. It may not be available in the current game phase or you may have already used this action this turn.`;
+    },
+    []
+  );
+
+  /**
    * Handle card click - select card and determine targets
    */
   const handleCardClick = useCallback(
     (cardId: string, instanceKey: string) => {
       if (!currentMatchState) return;
 
+      // Check if this card is already selected - if so, deselect it
+      if (selectionState.selectedCardInstance === instanceKey) {
+        handleClearSelection();
+        messageStore.addMessage(MessageType.INFO, 'Card deselected', {
+          title: 'Selection',
+        });
+        return;
+      }
+
+      // Check if this is the active Pokemon being selected
+      const isActivePokemon = instanceKey.startsWith('active-');
+      
+      if (isActivePokemon) {
+        // Active Pokemon selection - no mode needed, just highlight it
+        // ActionPanel will highlight available actions (ATTACK, RETREAT, USE_ABILITY)
+        const card = playerDeck.cards.get(cardId);
+        setSelectionState({
+          selectedCardInstance: instanceKey,
+          selectedCard: card || null,
+          selectionMode: null, // No mode for active Pokemon - actions are shown in ActionPanel
+          highlightableTargets: [],
+          pendingAction: null,
+        });
+        
+        messageStore.addMessage(MessageType.INFO, `Selected active Pokemon. Available actions are highlighted in the action panel.`, {
+          title: 'Active Pokemon Selected',
+        });
+        return;
+      }
+
       // Get card data from player deck
       const card = playerDeck.cards.get(cardId);
       if (!card) {
-        messageStore.addMessage(MessageType.WARNING, 'Card data not available', {
-          title: 'Card Selection',
+        messageStore.addMessage(MessageType.WARNING, 'Card data is not available. Please refresh the page if this issue persists.', {
+          title: 'Card Selection Error',
         });
         return;
       }
@@ -150,8 +253,9 @@ export const MatchPage: React.FC = () => {
       // Determine selection mode
       const mode = getSelectionMode(card, currentMatchState.availableActions);
       if (!mode) {
-        messageStore.addMessage(MessageType.INFO, 'This card cannot be played right now', {
-          title: 'Card Selection',
+        const reason = getCardPlayabilityReason(card, currentMatchState.availableActions, currentMatchState.phase || undefined);
+        messageStore.addMessage(MessageType.WARNING, reason, {
+          title: 'Cannot Play Card',
         });
         return;
       }
@@ -184,7 +288,7 @@ export const MatchPage: React.FC = () => {
         title: 'Card Selected',
       });
     },
-    [currentMatchState, playerDeck.cards]
+    [currentMatchState, playerDeck.cards, selectionState.selectedCardInstance, handleClearSelection, getCardPlayabilityReason]
   );
 
   /**
@@ -197,20 +301,25 @@ export const MatchPage: React.FC = () => {
 
       // Validate target is in highlightable targets
       if (!selectionState.highlightableTargets.includes(targetInstanceKey)) {
-        messageStore.addMessage(MessageType.ERROR, 'Invalid target selected', {
-          title: 'Target Selection',
+        let errorMessage = 'Invalid target selected. ';
+        if (selectionState.highlightableTargets.length === 0) {
+          errorMessage += 'No valid targets are available for this action.';
+        } else {
+          errorMessage += `Please select one of the highlighted targets.`;
+        }
+        messageStore.addMessage(MessageType.ERROR, errorMessage, {
+          title: 'Invalid Target',
         });
         return;
       }
 
       // Build action data based on action type
-      const actionData: Record<string, unknown> = {
-        cardId: selectionState.selectedCard.cardId,
-      };
+      const actionData: ActionData = {};
 
       // Add target based on action type
       switch (selectionState.selectionMode) {
         case PlayerActionType.PLAY_POKEMON:
+          actionData.cardId = selectionState.selectedCard.cardId;
           // Extract bench position from target (e.g., "BENCH_0")
           const benchMatch = targetInstanceKey.match(/BENCH_(\d+)/);
           if (benchMatch) {
@@ -219,6 +328,8 @@ export const MatchPage: React.FC = () => {
           break;
 
         case PlayerActionType.EVOLVE_POKEMON:
+          // EVOLVE_POKEMON uses evolutionCardId per guide
+          actionData.evolutionCardId = selectionState.selectedCard.cardId;
           // Target is the Pokemon to evolve (active or bench)
           if (targetInstanceKey.startsWith('active-')) {
             actionData.target = PokemonPosition.ACTIVE;
@@ -238,6 +349,8 @@ export const MatchPage: React.FC = () => {
           break;
 
         case PlayerActionType.ATTACH_ENERGY:
+          // ATTACH_ENERGY uses energyCardId per guide
+          actionData.energyCardId = selectionState.selectedCard.cardId;
           // Target is the Pokemon to attach energy to
           if (targetInstanceKey.startsWith('active-')) {
             actionData.target = PokemonPosition.ACTIVE;
@@ -268,6 +381,7 @@ export const MatchPage: React.FC = () => {
           break;
 
         case PlayerActionType.SET_ACTIVE_POKEMON:
+          actionData.cardId = selectionState.selectedCard.cardId;
           // Target is the active position
           // Handle both placeholder click and existing active Pokemon click
           if (targetInstanceKey === 'ACTIVE_POSITION' || targetInstanceKey.startsWith('active-')) {
@@ -276,7 +390,7 @@ export const MatchPage: React.FC = () => {
           break;
 
         default:
-          messageStore.addMessage(MessageType.ERROR, 'Unknown action type', {
+          messageStore.addMessage(MessageType.ERROR, `Unknown action type: ${selectionState.selectionMode}. Please try selecting the card again.`, {
             title: 'Action Error',
           });
           return;
@@ -296,7 +410,7 @@ export const MatchPage: React.FC = () => {
    * Handle action from ActionPanel (for actions that don't need target selection)
    */
   const handleAction = useCallback(
-    async (actionType: string, actionData: Record<string, unknown>) => {
+    async (actionType: string, actionData: ActionData) => {
       if (!matchId || !playerId) return;
 
       try {
@@ -308,18 +422,42 @@ export const MatchPage: React.FC = () => {
     [matchId, playerId, execute]
   );
 
-  /**
-   * Clear selection
-   */
-  const handleClearSelection = useCallback(() => {
-    setSelectionState({
-      selectedCardInstance: null,
-      selectedCard: null,
-      selectionMode: null,
-      highlightableTargets: [],
-      pendingAction: null,
-    });
-  }, []);
+  // Handle prize selection
+  const handlePrizeSelection = useCallback(
+    async (prizeIndex: number) => {
+      if (!matchId || !playerId) return;
+
+      try {
+        // Draw the selected prize card (prizeIndex is 0-based)
+        await execute(matchId, playerId, PlayerActionType.DRAW_PRIZE, {
+          prizeIndex,
+        });
+        // Close modal immediately on success
+        setShowPrizeSelection(false);
+        messageStore.addMessage(MessageType.SUCCESS, `Prize ${prizeIndex + 1} drawn to hand`, {
+          title: 'Prize Drawn',
+        });
+        // After prize is drawn, the backend should transition to SELECT_ACTIVE_POKEMON state
+        // if the player has no active Pokemon and has bench Pokemon
+        // The MatchStateRouter will handle displaying the selection UI
+      } catch (err) {
+        const errorMessage = err instanceof Error ? err.message : 'Failed to select prize';
+        setErrorMessage(errorMessage);
+        messageStore.addMessage(MessageType.ERROR, errorMessage, {
+          title: 'Prize Selection Error',
+        });
+        // Keep modal open on error so user can retry
+      }
+    },
+    [matchId, playerId, execute]
+  );
+
+  // Handle showing prize selection modal
+  const handleShowPrizeSelection = useCallback(() => {
+    if (currentMatchState && currentMatchState.playerState.prizeCardsRemaining > 0) {
+      setShowPrizeSelection(true);
+    }
+  }, [currentMatchState]);
 
   /**
    * Handle card double click - show card details
@@ -339,11 +477,14 @@ export const MatchPage: React.FC = () => {
   };
 
   // Extract cardId from instanceKey for ActionPanel
+  // Format: "hand-{index}-{cardId}" where cardId may contain dashes
+  // Example: "hand-0-pokemon-base-set-v1.0-fire-energy--99"
   const selectedCardId = useMemo(() => {
     if (!selectionState.selectedCardInstance) return null;
-    const parts = selectionState.selectedCardInstance.split('-');
-    return parts.length > 0 ? parts[parts.length - 1] : null;
-  }, [selectionState.selectedCardInstance]);
+    // Find the pattern "hand-{number}-" and extract everything after it
+    const match = selectionState.selectedCardInstance.match(/^hand-\d+-(.+)$/);
+    return match ? match[1] : selectionState.selectedCard?.cardId || null;
+  }, [selectionState.selectedCardInstance, selectionState.selectedCard]);
 
   // Check if playerId is available (user must be authenticated)
   if (!playerId) {
@@ -473,6 +614,7 @@ export const MatchPage: React.FC = () => {
           onAction={handleAction}
           onClearSelection={handleClearSelection}
           isLoading={isExecuting}
+          onShowPrizeSelection={handleShowPrizeSelection}
         />
       </div>
 
@@ -489,6 +631,17 @@ export const MatchPage: React.FC = () => {
         onDismiss={() => setStateChanges([])}
         autoDismissMs={5000}
       />
+
+      {/* Prize Selection Modal */}
+      {currentMatchState && (
+        <PrizeSelectionModal
+          isOpen={showPrizeSelection}
+          prizeCards={Array.from({ length: currentMatchState.playerState.prizeCardsRemaining }, (_, i) => `prize-${i}`)}
+          playerCards={playerDeck.cards}
+          onSelectPrize={handlePrizeSelection}
+          onClose={() => setShowPrizeSelection(false)}
+        />
+      )}
     </div>
   );
 };

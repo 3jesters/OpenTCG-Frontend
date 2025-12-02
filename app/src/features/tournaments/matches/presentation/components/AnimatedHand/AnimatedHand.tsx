@@ -25,9 +25,13 @@ export const AnimatedHand: React.FC<AnimatedHandProps> = ({
   selectedCardInstance,
   isAnimating = false,
 }) => {
+  if (cardIds.length === 0) {
+    return <div className="h-28 flex items-center justify-center text-gray-400 text-sm">No cards in hand</div>;
+  }
+
   return (
     <div className="overflow-x-auto pb-2">
-      <div className="flex gap-3 min-w-max px-2">
+      <div className="flex gap-3 min-w-max px-2 justify-center mx-auto">
         {cardIds.map((cardId, index) => {
           const instanceKey = `hand-${index}-${cardId}`;
           return (

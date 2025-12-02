@@ -17,6 +17,7 @@ import {
 } from '../../domain/types/match.types';
 import { MatchMapper } from '../mappers/MatchMapper';
 import { Match } from '../../domain/entities/Match';
+import { MatchQueryParams, ActionData, ErrorWithMessage } from '../../../../../shared/types/common.types';
 
 /**
  * Get matches for a tournament, optionally filtered by state and username
@@ -26,7 +27,7 @@ export const getMatches = async (
   state?: MatchState,
   username?: string
 ): Promise<{ matches: Match[]; count: number }> => {
-  const params: Record<string, any> = { tournamentId };
+  const params: MatchQueryParams = { tournamentId };
   if (state) {
     params.state = state;
   }
@@ -57,9 +58,10 @@ export const getMatches = async (
     // Fallback: unexpected response format, return empty
     console.warn('Unexpected matches API response format:', response);
     return { matches: [], count: 0 };
-  } catch (error: any) {
+  } catch (error: unknown) {
     // If endpoint doesn't exist yet, return empty list gracefully
-    if (error.statusCode === 404 || error.statusCode === 0) {
+    const apiError = error as ErrorWithMessage;
+    if (apiError.statusCode === 404 || apiError.statusCode === 0) {
       return { matches: [], count: 0 };
     }
     throw error;
@@ -139,7 +141,7 @@ export const executeAction = async (
   matchId: string,
   playerId: string,
   actionType: string,
-  actionData: Record<string, unknown>
+  actionData: ActionData
 ): Promise<MatchStateResponse> => {
   const response = await apiClient.post<MatchStateResponse>(
     API_ENDPOINTS.MATCHES.ACTIONS(matchId),
