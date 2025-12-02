@@ -15,6 +15,7 @@ export * from './CardDetailModal';
 export * from './MatchStatusBar';
 export * from './Hand';
 export * from './CoinFlip';
+export * from './CoinFlipModal';
 export * from './RevealedHand';
 export * from './StateChangeNotification';
 export * from './MessageQueue';

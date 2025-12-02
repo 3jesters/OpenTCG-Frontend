@@ -7,7 +7,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMatchState, useMatchActions, useStartMatch, useMatchDecks } from '../../application/hooks';
-import { PlayerActionType, PokemonPosition } from '../../domain/types/match.types';
+import { PlayerActionType, PokemonPosition, CoinFlipResult } from '../../domain/types/match.types';
 import { CardDetail, CardSummary } from '../../../../../types';
 import { ActionData } from '../../../../../shared/types/common.types';
 import { SelectionState } from '../../domain/types/selection.types';
@@ -19,11 +19,10 @@ import { TurnPhase } from '../../domain/types/match.types';
 import { MatchStateRouter } from '../components/MatchStateRouter';
 import { MatchStatusBar } from '../components/MatchStatusBar';
 import { CoinFlip } from '../components/CoinFlip';
+import { CoinFlipModal } from '../components/CoinFlipModal';
 import { CardDetailModal } from '../components/CardDetailModal';
-import { StateChangeNotification } from '../components/StateChangeNotification';
 import { MessageQueue } from '../components/MessageQueue';
 import { PrizeSelectionModal } from '../components/PrizeSelectionModal';
-import { StateChange } from '../../application/utils/stateChangeDetection';
 import { PlayerIdentifier } from '../../domain/types/match.types';
 import { useAuth } from '../../../../auth/application/hooks';
 
@@ -46,8 +45,8 @@ export const MatchPage: React.FC = () => {
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [selectedCardDetail, setSelectedCardDetail] = useState<CardDetail | null>(null);
-  const [stateChanges, setStateChanges] = useState<StateChange[]>([]);
   const [showPrizeSelection, setShowPrizeSelection] = useState(false);
+  const [showCoinFlipModal, setShowCoinFlipModal] = useState(false);
 
   // Invalidate and refetch all match-related cache on mount
   useEffect(() => {
@@ -78,7 +77,6 @@ export const MatchPage: React.FC = () => {
   } = useMatchState(matchId, playerId, {
     enabled: !!matchId && !!playerId,
     onStateChange: (changes) => {
-      setStateChanges(changes);
       // Add messages for state changes
       changes.forEach((change) => {
         messageStore.addMessage(MessageType.STATE_CHANGE, change.description, {
@@ -459,6 +457,104 @@ export const MatchPage: React.FC = () => {
     }
   }, [currentMatchState]);
 
+  // Detect coin flip requirement and auto-open modal
+  useEffect(() => {
+    if (!currentMatchState) return undefined;
+
+    const coinFlipState = currentMatchState.coinFlipState;
+    const needsCoinFlip =
+      coinFlipState !== null &&
+      coinFlipState !== undefined &&
+      (coinFlipState.status === 'READY_TO_FLIP' || coinFlipState.status === 'FLIP_RESULT') &&
+      currentMatchState.availableActions.includes('GENERATE_COIN_FLIP');
+
+    if (needsCoinFlip) {
+      setShowCoinFlipModal(true);
+      return undefined;
+    } else if (coinFlipState === null || (coinFlipState !== undefined && coinFlipState.status === 'COMPLETED')) {
+      // Close modal when coin flip is completed, but wait a bit to show results
+      const timer = setTimeout(() => {
+        setShowCoinFlipModal(false);
+      }, 2000); // Show results for 2 seconds before closing
+      return () => clearTimeout(timer);
+    }
+
+    return undefined;
+  }, [currentMatchState]);
+
+  // Handle coin flip action
+  const handleCoinFlip = useCallback(async () => {
+    if (!matchId || !playerId) return;
+
+    try {
+      await execute(matchId, playerId, PlayerActionType.GENERATE_COIN_FLIP, {});
+      messageStore.addMessage(MessageType.INFO, 'Coin flip executed', {
+        title: 'Coin Flip',
+      });
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to execute coin flip';
+      setErrorMessage(errorMessage);
+      messageStore.addMessage(MessageType.ERROR, errorMessage, {
+        title: 'Coin Flip Error',
+      });
+    }
+  }, [matchId, playerId, execute]);
+
+  // Display coin flip results when available
+  useEffect(() => {
+    if (!currentMatchState?.lastAction) return;
+
+    const lastAction = currentMatchState.lastAction;
+    const actionData = lastAction.actionData;
+    
+    // Type guard for action data with coin flip results
+    interface ActionDataWithCoinFlip {
+      coinFlipResults?: CoinFlipResult[];
+      damage?: number;
+      attackFailed?: boolean;
+    }
+    
+    const hasCoinFlipResults = (
+      data: ActionData
+    ): data is ActionData & ActionDataWithCoinFlip => {
+      return (
+        typeof data === 'object' &&
+        data !== null &&
+        'coinFlipResults' in data &&
+        Array.isArray((data as ActionDataWithCoinFlip).coinFlipResults)
+      );
+    };
+
+    if (hasCoinFlipResults(actionData)) {
+      const coinFlipResults = actionData.coinFlipResults;
+      
+      if (coinFlipResults && coinFlipResults.length > 0) {
+        const resultsText = coinFlipResults
+          .map((r, idx) => `Flip ${idx + 1}: ${r.result === 'heads' ? 'Heads' : 'Tails'}`)
+          .join(', ');
+
+        if (lastAction.actionType === PlayerActionType.ATTACK) {
+          const damage = actionData.damage ?? 0;
+          const attackFailed = actionData.attackFailed ?? false;
+
+          if (attackFailed) {
+            messageStore.addMessage(MessageType.WARNING, `Attack failed! ${resultsText}`, {
+              title: 'Attack Result',
+            });
+          } else {
+            messageStore.addMessage(MessageType.SUCCESS, `Attack succeeded! ${resultsText}. Dealt ${damage} damage.`, {
+              title: 'Attack Result',
+            });
+          }
+        } else {
+          messageStore.addMessage(MessageType.INFO, `Coin flip results: ${resultsText}`, {
+            title: 'Coin Flip Results',
+          });
+        }
+      }
+    }
+  }, [currentMatchState?.lastAction]);
+
   /**
    * Handle card double click - show card details
    */
@@ -625,12 +721,7 @@ export const MatchPage: React.FC = () => {
         card={selectedCardDetail}
       />
 
-      {/* State Change Notifications */}
-      <StateChangeNotification
-        changes={stateChanges}
-        onDismiss={() => setStateChanges([])}
-        autoDismissMs={5000}
-      />
+      {/* State Change Notifications are handled by MessageQueue */}
 
       {/* Prize Selection Modal */}
       {currentMatchState && (
@@ -640,6 +731,17 @@ export const MatchPage: React.FC = () => {
           playerCards={playerDeck.cards}
           onSelectPrize={handlePrizeSelection}
           onClose={() => setShowPrizeSelection(false)}
+        />
+      )}
+
+      {/* Coin Flip Modal for gameplay coin flips */}
+      {currentMatchState && (
+        <CoinFlipModal
+          isOpen={showCoinFlipModal}
+          coinFlipState={currentMatchState.coinFlipState || null}
+          onFlip={handleCoinFlip}
+          onClose={() => setShowCoinFlipModal(false)}
+          isFlipping={isExecuting}
         />
       )}
     </div>

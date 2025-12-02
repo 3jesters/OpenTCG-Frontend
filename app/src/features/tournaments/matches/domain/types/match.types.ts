@@ -134,6 +134,7 @@ export enum PlayerActionType {
   DRAW_PRIZE = 'DRAW_PRIZE', // Draw a prize card when opponent's Pokemon is knocked out
   END_TURN = 'END_TURN',
   COMPLETE_INITIAL_SETUP = 'COMPLETE_INITIAL_SETUP', // Complete initial setup phase
+  GENERATE_COIN_FLIP = 'GENERATE_COIN_FLIP', // Generate coin flip for attacks and status checks
   CONCEDE = 'CONCEDE',
 }
 
@@ -216,6 +217,44 @@ export interface ActionSummary {
 }
 
 /**
+ * Coin flip result
+ */
+export interface CoinFlipResult {
+  flipIndex: number;
+  result: 'heads' | 'tails';
+  seed: number;
+}
+
+/**
+ * Coin flip configuration
+ */
+export interface CoinFlipConfiguration {
+  countType: 'FIXED' | 'UNTIL_TAILS' | 'VARIABLE';
+  fixedCount?: number;
+  variableSource?: string;
+  energyType?: string;
+  damageCalculationType: 'BASE_DAMAGE' | 'MULTIPLY_BY_HEADS' | 'CONDITIONAL_BONUS' | 'CONDITIONAL_SELF_DAMAGE';
+  baseDamage: number;
+  damagePerHead?: number;
+  conditionalBonus?: number;
+  selfDamageOnTails?: number;
+}
+
+/**
+ * Coin flip state
+ */
+export interface CoinFlipState {
+  status: 'READY_TO_FLIP' | 'FLIP_RESULT' | 'COMPLETED';
+  context: 'ATTACK' | 'STATUS_CHECK' | 'ABILITY' | 'TRAINER';
+  configuration: CoinFlipConfiguration;
+  results: CoinFlipResult[];
+  attackIndex?: number;
+  pokemonInstanceId?: string;
+  statusEffect?: string;
+  actionId?: string;
+}
+
+/**
  * Match state response from API (player's perspective)
  */
 export interface MatchStateResponse {
@@ -230,6 +269,7 @@ export interface MatchStateResponse {
   lastAction?: ActionSummary;
   playerDeckId: string | null;      // Player's deck ID
   opponentDeckId: string | null;     // Opponent's deck ID
+  coinFlipState?: CoinFlipState | null;
 }
 
 /**
