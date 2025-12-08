@@ -216,9 +216,6 @@ export const GameCard: React.FC<GameCardProps> = ({
                   <span className="font-bold">
                     HP: {pokemon.currentHp}/{pokemon.maxHp}
                   </span>
-                  {pokemon.damageCounters > 0 && (
-                    <span className="text-red-300">-{pokemon.damageCounters * 10}</span>
-                  )}
                 </div>
                 {/* HP Bar */}
                 <div className="w-full bg-gray-700 rounded-full h-1 mt-1">

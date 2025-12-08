@@ -173,10 +173,23 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
         // Modals handle multiple selections internally and return array when done
         if (typeof value === 'object' && !Array.isArray(value) && 'instanceId' in value) {
           const pokemonData = value as { instanceId: string; position: PokemonPosition };
-          newData.pokemonInstanceId = pokemonData.instanceId;
-          newData.target = pokemonData.position;
-          // Store position for next selection (e.g., energy selection)
-          setSelectedPokemonPosition(pokemonData.position);
+          // For PUT_INTO_PLAY, second selection is bench position
+          if (selection.effectType === TrainerEffectType.PUT_INTO_PLAY) {
+            newData.target = pokemonData.position;
+          } 
+          // For FORCE_SWITCH and SWITCH_ACTIVE, server expects benchPosition
+          else if (
+            selection.effectType === TrainerEffectType.FORCE_SWITCH ||
+            selection.effectType === TrainerEffectType.SWITCH_ACTIVE
+          ) {
+            newData.benchPosition = pokemonData.position;
+          } 
+          else {
+            newData.pokemonInstanceId = pokemonData.instanceId;
+            newData.target = pokemonData.position;
+            // Store position for next selection (e.g., energy selection)
+            setSelectedPokemonPosition(pokemonData.position);
+          }
         } else if (
           Array.isArray(value) &&
           value.length > 0 &&
@@ -189,10 +202,23 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
             position: PokemonPosition;
           }>;
           if (pokemonArray[0]) {
-            newData.pokemonInstanceId = pokemonArray[0].instanceId;
-            newData.target = pokemonArray[0].position;
-            // Store position for next selection (e.g., energy selection)
-            setSelectedPokemonPosition(pokemonArray[0].position);
+            // For PUT_INTO_PLAY, second selection is bench position
+            if (selection.effectType === TrainerEffectType.PUT_INTO_PLAY) {
+              newData.target = pokemonArray[0].position;
+            } 
+            // For FORCE_SWITCH and SWITCH_ACTIVE, server expects benchPosition
+            else if (
+              selection.effectType === TrainerEffectType.FORCE_SWITCH ||
+              selection.effectType === TrainerEffectType.SWITCH_ACTIVE
+            ) {
+              newData.benchPosition = pokemonArray[0].position;
+            } 
+            else {
+              newData.pokemonInstanceId = pokemonArray[0].instanceId;
+              newData.target = pokemonArray[0].position;
+              // Store position for next selection (e.g., energy selection)
+              setSelectedPokemonPosition(pokemonArray[0].position);
+            }
           }
           if (pokemonArray.length > 1) {
             newData.selectedPokemon = pokemonArray;
@@ -216,6 +242,23 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
         break;
 
       case TrainerSelectionType.DISCARD_PILE:
+        // For PUT_INTO_PLAY, first selection is discard pile (Pokémon card)
+        if (selection.effectType === TrainerEffectType.PUT_INTO_PLAY) {
+          if (typeof value === 'string') {
+            newData.pokemonCardId = value;
+          } else if (Array.isArray(value) && value.length > 0) {
+            newData.pokemonCardId = value[0];
+          }
+        } else {
+          // For other discard pile selections, use selectedCardIds
+          if (typeof value === 'string') {
+            newData.selectedCardIds = [value];
+          } else if (Array.isArray(value)) {
+            newData.selectedCardIds = value;
+          }
+        }
+        break;
+
       case TrainerSelectionType.DECK_CARDS:
         // value should be cardId or array of cardIds
         // Modals handle multiple selections internally and return array when done
@@ -372,6 +415,7 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
         return (
           <BenchPokemonSelectionModal
             {...commonProps}
+            target={currentSelection.target}
             onSelect={(pokemon) =>
               handleSelectionComplete(currentSelection, pokemon)
             }
@@ -394,10 +438,15 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
         );
 
       case TrainerSelectionType.DISCARD_PILE:
-        // Get discard pile cards based on target player
-        const discardPileCards = currentSelection.targetPlayer === currentPlayerIdentifier
-          ? (playerState?.discardPile || [])
-          : (opponentState?.discardPile || []);
+        // Get discard pile cards based on source field or target player
+        // If source is "OPPONENT_DISCARD", use opponent's discard pile
+        // Otherwise, use targetPlayer to determine which discard pile
+        const isOpponentDiscard = currentSelection.source === 'OPPONENT_DISCARD';
+        const discardPileCards = isOpponentDiscard
+          ? (opponentState?.discardPile || [])
+          : (currentSelection.targetPlayer === currentPlayerIdentifier
+              ? (playerState?.discardPile || [])
+              : (opponentState?.discardPile || []));
         
         return (
           <DiscardPileSelectionModal

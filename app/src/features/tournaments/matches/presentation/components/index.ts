@@ -26,4 +26,5 @@ export * from './DeckPile';
 export * from './DiscardPile';
 export * from './BattleArena';
 export * from './PokemonPlaceholder';
+export * from './PrizeCounter';
 

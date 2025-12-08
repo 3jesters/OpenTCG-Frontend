@@ -32,6 +32,8 @@ export interface RequiredSelection {
   cardType?: 'Any' | 'ENERGY' | 'POKEMON' | 'Trainer' | 'Basic Pokemon' | 'Energy';
   count: number; // How many cards to select
   effectType: TrainerEffectType; // Which effect requires this selection
+  target?: TrainerTarget; // TrainerTarget enum value for filtering (e.g., ACTIVE_YOURS, BENCHED_OPPONENTS)
+  source?: string; // Source for card retrieval/movement effects (e.g., "DISCARD", "OPPONENT_DISCARD")
 }
 
 /**
@@ -105,6 +107,7 @@ function getSelectionTypeForEffect(
     case TrainerEffectType.DEVOLVE_POKEMON:
     case TrainerEffectType.HEAL:
     case TrainerEffectType.CURE_STATUS:
+    case TrainerEffectType.ATTACH_TO_POKEMON:
       return TrainerSelectionType.BENCH_POKEMON;
 
     case TrainerEffectType.DISCARD_ENERGY:
@@ -119,8 +122,15 @@ function getSelectionTypeForEffect(
       return TrainerSelectionType.DISCARD_PILE;
 
     case TrainerEffectType.SEARCH_DECK:
-    case TrainerEffectType.LOOK_AT_DECK:
       return TrainerSelectionType.DECK_CARDS;
+
+    case TrainerEffectType.LOOK_AT_DECK:
+      // LOOK_AT_DECK is read-only, no selection needed
+      return null;
+
+    case TrainerEffectType.PUT_INTO_PLAY:
+      // PUT_INTO_PLAY is handled specially in getRequiredCardSelections (two-step selection)
+      return null;
 
     case TrainerEffectType.DISCARD_HAND:
     case TrainerEffectType.TRADE_CARDS:
@@ -173,10 +183,53 @@ export function getRequiredCardSelections(
   const selections: RequiredSelection[] = [];
 
   for (const effect of effects) {
+    // PUT_INTO_PLAY requires special two-step selection:
+    // 1. First select card from discard pile (player's or opponent's based on source)
+    // 2. Then select bench position (player's or opponent's based on target)
+    if (effect.effectType === TrainerEffectType.PUT_INTO_PLAY) {
+      // Determine discard pile source
+      const source = effect.source || 'DISCARD';
+      const isOpponentDiscard = source === 'OPPONENT_DISCARD' || 
+        (!effect.source && (
+          effect.target === TrainerTarget.BENCHED_OPPONENTS ||
+          effect.target === TrainerTarget.ALL_OPPONENTS
+        ));
+      
+      const discardTargetPlayer = isOpponentDiscard
+        ? (currentPlayerIdentifier === PlayerIdentifier.PLAYER1
+            ? PlayerIdentifier.PLAYER2
+            : PlayerIdentifier.PLAYER1)
+        : currentPlayerIdentifier;
+
+      // First selection: Discard pile
+      selections.push({
+        type: TrainerSelectionType.DISCARD_PILE,
+        targetPlayer: discardTargetPlayer,
+        cardType: effect.cardType,
+        count: 1,
+        effectType: effect.effectType,
+        source: source,
+      });
+
+      // Second selection: Bench position
+      const benchTargetPlayer = getTargetPlayerForSelection(
+        effect.target,
+        currentPlayerIdentifier
+      );
+
+      selections.push({
+        type: TrainerSelectionType.BENCH_POKEMON,
+        targetPlayer: benchTargetPlayer,
+        cardType: effect.cardType,
+        count: 1,
+        effectType: effect.effectType,
+        target: effect.target,
+      });
+    }
     // For REMOVE_ENERGY and DISCARD_ENERGY, we need TWO selections:
     // 1. First select which Pokemon (BENCH_POKEMON)
     // 2. Then select which energy card from that Pokemon (ACTIVE_POKEMON_ENERGIES)
-    if (
+    else if (
       effect.effectType === TrainerEffectType.REMOVE_ENERGY ||
       effect.effectType === TrainerEffectType.DISCARD_ENERGY
     ) {
@@ -192,6 +245,7 @@ export function getRequiredCardSelections(
         cardType: effect.cardType,
         count: 1, // Select one Pokemon
         effectType: effect.effectType,
+        target: effect.target,
       });
 
       // Second selection: Which energy from that Pokemon
@@ -211,19 +265,36 @@ export function getRequiredCardSelections(
         effect.target
       );
 
-      if (selectionType && effect.value !== undefined && effect.value > 0) {
+      // Some effects always require a selection even if value is not specified
+      // Default to 1 if value is undefined
+      const requiresSelection = selectionType !== null;
+      const effectValue = effect.value !== undefined ? effect.value : 1;
+      
+      if (requiresSelection && effectValue > 0) {
         const targetPlayer = getTargetPlayerForSelection(
           effect.target,
           currentPlayerIdentifier
         );
 
-        selections.push({
+        const selection: RequiredSelection = {
           type: selectionType,
           targetPlayer,
           cardType: effect.cardType,
-          count: effect.value,
+          count: effectValue,
           effectType: effect.effectType,
-        });
+        };
+
+        // Add target for BENCH_POKEMON selections to enable filtering
+        if (selectionType === TrainerSelectionType.BENCH_POKEMON) {
+          selection.target = effect.target;
+        }
+
+        // Add source for DISCARD_PILE selections if specified
+        if (selectionType === TrainerSelectionType.DISCARD_PILE && effect.source) {
+          selection.source = effect.source;
+        }
+
+        selections.push(selection);
       }
     }
   }

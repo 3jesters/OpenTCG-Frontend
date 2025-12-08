@@ -152,6 +152,7 @@ export interface TrainerEffect {
   cardType?: 'Any' | 'ENERGY' | 'POKEMON' | 'Trainer' | 'Basic Pokemon' | 'Energy';
   condition?: string; // Optional condition text (e.g., "if heads", "if tails")
   description: string;
+  source?: string; // Optional source for card retrieval/movement effects (e.g., "DISCARD", "OPPONENT_DISCARD", "HAND", "DECK")
 }
 
 /**

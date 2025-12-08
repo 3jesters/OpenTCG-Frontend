@@ -11,6 +11,7 @@ import { DeckPile } from '../DeckPile';
 import { DiscardPile } from '../DiscardPile';
 import { GameCard } from '../GameCard';
 import { PokemonPlaceholder } from '../PokemonPlaceholder';
+import { PrizeCounter } from '../PrizeCounter';
 import '../../../../../../styles/animations.css';
 
 interface OpponentSideProps {
@@ -199,8 +200,12 @@ export const OpponentSide: React.FC<OpponentSideProps> = ({
           </div>
         </div>
 
-        {/* Right side - Deck and Discard */}
-        <div className="flex flex-col gap-4 items-center justify-start pt-8">
+        {/* Right side - Prize Counter, Deck and Discard */}
+        <div className="flex flex-col gap-4 items-center justify-start pt-8 min-w-[120px]">
+          <PrizeCounter
+            prizeCount={opponentState.prizeCardsRemaining ?? 0}
+            isOpponent={true}
+          />
           <DeckPile
             deckCount={opponentState.deckCount}
             isOpponent={true}

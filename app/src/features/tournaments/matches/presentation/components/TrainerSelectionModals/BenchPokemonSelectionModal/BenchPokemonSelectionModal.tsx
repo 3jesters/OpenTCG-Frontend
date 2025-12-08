@@ -3,14 +3,14 @@
  * Modal for selecting bench or active Pokemon for trainer card effects
  */
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   PlayerState,
   OpponentState,
   PokemonPosition,
   PlayerIdentifier,
 } from '../../../../domain/types/match.types';
-import { CardSummary } from '../../../../../../../types';
+import { CardSummary, TrainerTarget } from '../../../../../../../types';
 import { GameCard } from '../../GameCard';
 import { useMatchContext } from '../../../../application/state/MatchContext';
 
@@ -27,6 +27,7 @@ interface BenchPokemonSelectionModalProps {
   description?: string;
   allowMultiple?: boolean;
   maxSelections?: number;
+  target?: TrainerTarget; // Filter which Pokémon to show based on TrainerTarget enum
 }
 
 export const BenchPokemonSelectionModal: React.FC<
@@ -44,28 +45,28 @@ export const BenchPokemonSelectionModal: React.FC<
   description = 'Choose a Pokemon to target',
   allowMultiple = false,
   maxSelections = 1,
+  target,
 }) => {
   const { currentPlayerIdentifier } = useMatchContext();
   const [selectedPokemon, setSelectedPokemon] = useState<
     Set<{ instanceId: string; position: PokemonPosition }>
   >(new Set());
 
-  if (!isOpen || !currentPlayerIdentifier) {
-    return null;
-  }
-
   // Determine if we're targeting the current player or opponent
-  const isTargetingCurrentPlayer = targetPlayer === currentPlayerIdentifier;
+  const isTargetingCurrentPlayer = currentPlayerIdentifier ? targetPlayer === currentPlayerIdentifier : false;
   
   // Use the correct state based on whether we're targeting current player or opponent
   const stateToUse = isTargetingCurrentPlayer ? playerState : opponentState;
   const cardsToUse = isTargetingCurrentPlayer ? playerCards : opponentCards;
 
+  // Filter Pokémon based on TrainerTarget enum
+  // This hook must be called before any early returns
+  const pokemonOptions = useMemo(() => {
   if (!stateToUse) {
-    return null;
+      return [];
   }
 
-  const pokemonOptions: Array<{
+    const options: Array<{
     instanceId: string;
     position: PokemonPosition;
     cardId: string;
@@ -75,9 +76,20 @@ export const BenchPokemonSelectionModal: React.FC<
     attachedEnergy: string[];
   }> = [];
 
-  // Add active Pokemon
-  if (stateToUse.activePokemon) {
-    pokemonOptions.push({
+    // Determine what to show based on target enum
+    const showActive = !target || 
+      target === TrainerTarget.ALL_YOURS || 
+      target === TrainerTarget.ALL_OPPONENTS ||
+      target === TrainerTarget.ACTIVE_YOURS;
+
+    const showBench = !target || 
+      target === TrainerTarget.ALL_YOURS || 
+      target === TrainerTarget.ALL_OPPONENTS ||
+      target === TrainerTarget.BENCHED_OPPONENTS;
+
+    // Add active Pokemon if allowed
+    if (showActive && stateToUse.activePokemon) {
+      options.push({
       instanceId: stateToUse.activePokemon.instanceId,
       position: PokemonPosition.ACTIVE,
       cardId: stateToUse.activePokemon.cardId,
@@ -88,10 +100,10 @@ export const BenchPokemonSelectionModal: React.FC<
     });
   }
 
-  // Add bench Pokemon
-  if (stateToUse.bench) {
+    // Add bench Pokemon if allowed
+    if (showBench && stateToUse.bench) {
     stateToUse.bench.forEach((pokemon) => {
-      pokemonOptions.push({
+        options.push({
         instanceId: pokemon.instanceId,
         position: pokemon.position,
         cardId: pokemon.cardId,
@@ -101,6 +113,17 @@ export const BenchPokemonSelectionModal: React.FC<
         attachedEnergy: pokemon.attachedEnergy,
       });
     });
+    }
+
+    return options;
+  }, [stateToUse, target]);
+
+  if (!isOpen || !currentPlayerIdentifier) {
+    return null;
+  }
+
+  if (!stateToUse) {
+    return null;
   }
 
   const handlePokemonClick = (
