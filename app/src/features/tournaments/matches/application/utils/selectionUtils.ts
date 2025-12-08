@@ -178,6 +178,12 @@ export function getHighlightableTargets(
       }
       break;
 
+    case PlayerActionType.PLAY_TRAINER:
+      // Trainer cards use modal-based target selection (targetPlayer + Pokemon position)
+      // No board highlighting needed as selection happens in ActionPanel modals
+      // Return empty array - targets are selected via modal UI
+      break;
+
     default:
       // No targets for other actions
       break;

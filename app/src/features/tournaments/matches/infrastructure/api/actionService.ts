@@ -43,7 +43,6 @@ export function validateActionData(
 
     case PlayerActionType.PLAY_POKEMON:
     case PlayerActionType.SET_ACTIVE_POKEMON:
-    case PlayerActionType.PLAY_TRAINER:
       if (!actionData.cardId || typeof actionData.cardId !== 'string') {
         return { valid: false, error: 'cardId is required' };
       }
@@ -52,6 +51,36 @@ export function validateActionData(
         if (actionData.target === undefined || actionData.target === null) {
           return { valid: false, error: 'target is required for PLAY_POKEMON' };
         }
+      }
+      break;
+
+    case PlayerActionType.PLAY_TRAINER:
+      if (!actionData.cardId || typeof actionData.cardId !== 'string') {
+        return { valid: false, error: 'cardId is required for PLAY_TRAINER' };
+      }
+      // targetPlayer and target are optional - only required if trainer card needs a target
+      // If targetPlayer is provided, target should also be provided
+      if (actionData.targetPlayer !== undefined && actionData.targetPlayer !== null) {
+        if (actionData.target === undefined || actionData.target === null) {
+          return { valid: false, error: 'target is required when targetPlayer is specified for PLAY_TRAINER' };
+        }
+        // Validate targetPlayer is a valid PlayerIdentifier
+        if (actionData.targetPlayer !== 'PLAYER1' && actionData.targetPlayer !== 'PLAYER2') {
+          return { valid: false, error: 'targetPlayer must be PLAYER1 or PLAYER2' };
+        }
+      }
+      // Validate trainer-specific optional parameters if provided
+      if (actionData.energyCardId !== undefined && typeof actionData.energyCardId !== 'string') {
+        return { valid: false, error: 'energyCardId must be a string if provided' };
+      }
+      if (actionData.selectedCardIds !== undefined && !Array.isArray(actionData.selectedCardIds)) {
+        return { valid: false, error: 'selectedCardIds must be an array if provided' };
+      }
+      if (actionData.pokemonInstanceId !== undefined && typeof actionData.pokemonInstanceId !== 'string') {
+        return { valid: false, error: 'pokemonInstanceId must be a string if provided' };
+      }
+      if (actionData.prizeIndex !== undefined && typeof actionData.prizeIndex !== 'number') {
+        return { valid: false, error: 'prizeIndex must be a number if provided' };
       }
       break;
 

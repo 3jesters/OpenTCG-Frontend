@@ -27,6 +27,7 @@ interface GameBoardProps {
   isAnimatingHand?: boolean; // Whether player hand is currently animating
   opponentAnimatedHand?: number[]; // Optional animated hand count for opponent (array of counts to animate)
   isAnimatingOpponentHand?: boolean; // Whether opponent hand is currently animating
+  onDiscardPileDoubleClick?: () => void; // Handler for double clicking discard pile
 }
 
 /**
@@ -51,6 +52,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   isAnimatingHand = false,
   opponentAnimatedHand,
   isAnimatingOpponentHand = false,
+  onDiscardPileDoubleClick,
 }) => {
   return (
     <div className="flex flex-col h-full min-h-screen bg-gradient-to-b from-gray-50 via-gray-100 to-blue-50">
@@ -85,6 +87,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             onAction={onAction}
             animatedHand={animatedHand}
             isAnimatingHand={isAnimatingHand}
+            onDiscardPileDoubleClick={onDiscardPileDoubleClick}
           />
         )}
       </div>

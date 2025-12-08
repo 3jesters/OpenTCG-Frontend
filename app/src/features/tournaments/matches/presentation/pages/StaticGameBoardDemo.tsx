@@ -83,6 +83,7 @@ const mockPlayerState: PlayerState = {
   handCount: 2,
   deckCount: 45,
   discardCount: 0,
+  discardPile: [],
   activePokemon: {
     instanceId: 'active-pikachu',
     cardId: 'pikachu-001',
@@ -116,6 +117,7 @@ const mockOpponentState: OpponentState = {
   handCount: 5,
   deckCount: 43,
   discardCount: 2,
+  discardPile: ['lightning-energy-001', 'psychic-energy-002'],
   activePokemon: {
     instanceId: 'opponent-active-venusaur',
     cardId: 'venusaur-015',

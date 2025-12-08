@@ -23,8 +23,10 @@ import { CoinFlipModal } from '../components/CoinFlipModal';
 import { CardDetailModal } from '../components/CardDetailModal';
 import { MessageQueue } from '../components/MessageQueue';
 import { PrizeSelectionModal } from '../components/PrizeSelectionModal';
+import { DiscardPileSelectionModal } from '../components/TrainerSelectionModals/DiscardPileSelectionModal';
 import { PlayerIdentifier } from '../../domain/types/match.types';
 import { useAuth } from '../../../../auth/application/hooks';
+import { MatchProvider } from '../../application/state/MatchContext';
 
 export const MatchPage: React.FC = () => {
   const { matchId } = useParams<{ matchId: string }>();
@@ -47,6 +49,7 @@ export const MatchPage: React.FC = () => {
   const [selectedCardDetail, setSelectedCardDetail] = useState<CardDetail | null>(null);
   const [showPrizeSelection, setShowPrizeSelection] = useState(false);
   const [showCoinFlipModal, setShowCoinFlipModal] = useState(false);
+  const [showDiscardPileModal, setShowDiscardPileModal] = useState(false);
 
   // Invalidate and refetch all match-related cache on mount
   useEffect(() => {
@@ -74,6 +77,7 @@ export const MatchPage: React.FC = () => {
     error,
     isPolling,
     isMyTurn,
+    myPlayerIdentifier,
   } = useMatchState(matchId, playerId, {
     enabled: !!matchId && !!playerId,
     onStateChange: (changes) => {
@@ -387,6 +391,14 @@ export const MatchPage: React.FC = () => {
           }
           break;
 
+        case PlayerActionType.PLAY_TRAINER:
+          // Trainer cards use modal-based target selection in ActionPanel
+          // This should not be reached via click-and-point, but handle gracefully
+          messageStore.addMessage(MessageType.INFO, 'Please use the "Play Trainer" button in the action panel to select targets.', {
+            title: 'Trainer Card',
+          });
+          return;
+
         default:
           messageStore.addMessage(MessageType.ERROR, `Unknown action type: ${selectionState.selectionMode}. Please try selecting the card again.`, {
             title: 'Action Error',
@@ -659,9 +671,10 @@ export const MatchPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      {/* Status Bar */}
-      <MatchStatusBar
+    <MatchProvider matchId={matchId || null} playerId={playerId || null}>
+      <div className="min-h-screen bg-gray-50 flex flex-col">
+        {/* Status Bar */}
+        <MatchStatusBar
         state={currentMatchState.state}
         turnNumber={currentMatchState.turnNumber}
         phase={currentMatchState.phase}
@@ -704,6 +717,7 @@ export const MatchPage: React.FC = () => {
           selectedCardId={selectedCardId}
           highlightableTargets={selectionState.highlightableTargets}
           isPlayerTurn={isMyTurn || false}
+          currentPlayerIdentifier={myPlayerIdentifier}
           onCardClick={handleCardClick}
           onCardDoubleClick={handleCardDoubleClick}
           onTargetClick={handleTargetClick}
@@ -711,6 +725,7 @@ export const MatchPage: React.FC = () => {
           onClearSelection={handleClearSelection}
           isLoading={isExecuting}
           onShowPrizeSelection={handleShowPrizeSelection}
+          onDiscardPileDoubleClick={() => setShowDiscardPileModal(true)}
         />
       </div>
 
@@ -744,7 +759,26 @@ export const MatchPage: React.FC = () => {
           isFlipping={isExecuting}
         />
       )}
-    </div>
+
+      {/* Discard Pile Modal */}
+      {currentMatchState && myPlayerIdentifier && (
+        <DiscardPileSelectionModal
+          isOpen={showDiscardPileModal}
+          targetPlayer={myPlayerIdentifier}
+          playerState={currentMatchState.playerState}
+          opponentState={currentMatchState.opponentState}
+          playerCards={playerDeck.cards}
+          opponentCards={opponentDeck.cards}
+          discardPileCards={currentMatchState.playerState.discardPile || []}
+          onSelect={() => {}} // No-op for viewing
+          onClose={() => setShowDiscardPileModal(false)}
+          title="Discard Pile"
+          description="View all cards in your discard pile"
+          allowMultiple={false}
+        />
+      )}
+      </div>
+    </MatchProvider>
   );
 };
 

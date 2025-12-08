@@ -1,0 +1,464 @@
+/**
+ * OpenTCG Frontend - Trainer Selection Router
+ * Central component that orchestrates selection modals for trainer cards
+ */
+
+import React, { useState, useEffect } from 'react';
+import {
+  PlayerState,
+  OpponentState,
+  PlayerIdentifier,
+  PokemonPosition,
+  CoinFlipState,
+} from '../../../../domain/types/match.types';
+import { CardDetail } from '../../../../../../../types';
+import { ActionData } from '../../../../../../../shared/types/common.types';
+import {
+  getTrainerSelectionRequirements,
+  TrainerSelectionType,
+  RequiredSelection,
+} from '../../../../application/utils/trainerCardUtils';
+import { TrainerEffectType } from '../../../../../../../types/card.types';
+import { BenchPokemonSelectionModal } from '../BenchPokemonSelectionModal';
+import { AttachedEnergiesSelectionModal } from '../AttachedEnergiesSelectionModal';
+import { DiscardPileSelectionModal } from '../DiscardPileSelectionModal';
+import { DeckCardsSelectionModal } from '../DeckCardsSelectionModal';
+import { HandCardsSelectionModal } from '../HandCardsSelectionModal';
+import { PrizeCardsSelectionModal } from '../PrizeCardsSelectionModal';
+import { CoinFlipModal } from '../../CoinFlipModal';
+import { useMatchContext } from '../../../../application/state/MatchContext';
+
+interface TrainerSelectionRouterProps {
+  isOpen: boolean;
+  trainerCard: CardDetail;
+  playerState?: PlayerState;
+  opponentState?: OpponentState;
+  playerCards?: Map<string, CardDetail>;
+  opponentCards?: Map<string, CardDetail>;
+  coinFlipState?: CoinFlipState | null;
+  onComplete: (actionData: ActionData) => void;
+  onClose: () => void;
+  onCoinFlip?: () => void;
+}
+
+export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
+  isOpen,
+  trainerCard,
+  playerState,
+  opponentState,
+  playerCards,
+  opponentCards,
+  coinFlipState,
+  onComplete,
+  onClose,
+  onCoinFlip,
+}) => {
+  const { currentPlayerIdentifier } = useMatchContext();
+  const [currentStep, setCurrentStep] = useState<'coinFlip' | 'playerSelection' | 'cardSelection' | 'complete'>('cardSelection');
+  const [selectedTargetPlayer, setSelectedTargetPlayer] = useState<PlayerIdentifier | null>(null);
+  const [currentSelectionIndex, setCurrentSelectionIndex] = useState(0);
+  const [selectedPokemonPosition, setSelectedPokemonPosition] = useState<PokemonPosition | null>(null);
+  const [isCompleting, setIsCompleting] = useState(false); // Guard to prevent double completion
+  const [collectedData, setCollectedData] = useState<ActionData>({
+    cardId: trainerCard.cardId,
+  });
+
+  // Get selection requirements
+  const requirements = trainerCard.trainerEffects && currentPlayerIdentifier
+    ? getTrainerSelectionRequirements(
+        trainerCard.trainerEffects,
+        currentPlayerIdentifier
+      )
+    : null;
+
+  // Reset state when modal opens/closes
+  useEffect(() => {
+    if (isOpen) {
+      setCurrentStep('cardSelection');
+      setSelectedTargetPlayer(null);
+      setCurrentSelectionIndex(0);
+      setSelectedPokemonPosition(null);
+      setIsCompleting(false); // Reset completion guard
+      setCollectedData({ cardId: trainerCard.cardId });
+    }
+  }, [isOpen, trainerCard.cardId]);
+
+  // Check if coin flip is needed
+  useEffect(() => {
+    if (
+      isOpen &&
+      requirements?.needsCoinFlip &&
+      coinFlipState?.context === 'TRAINER' &&
+      coinFlipState.status !== 'COMPLETED'
+    ) {
+      setCurrentStep('coinFlip');
+    }
+  }, [isOpen, requirements?.needsCoinFlip, coinFlipState]);
+
+  // Auto-advance after coin flip completes
+  useEffect(() => {
+    if (
+      currentStep === 'coinFlip' &&
+      coinFlipState?.status === 'COMPLETED'
+    ) {
+      setCurrentStep('cardSelection');
+    }
+  }, [currentStep, coinFlipState?.status]);
+
+  // Determine target player
+  useEffect(() => {
+    if (
+      isOpen &&
+      requirements &&
+      currentStep === 'cardSelection' &&
+      !selectedTargetPlayer
+    ) {
+      if (requirements.needsPlayerSelection) {
+        setCurrentStep('playerSelection');
+      } else {
+        // Auto-select target player if only one option
+        const allowedPlayers = requirements.allowedTargetPlayers;
+        if (allowedPlayers.length === 1) {
+          const targetPlayer =
+            allowedPlayers[0] === 'PLAYER'
+              ? currentPlayerIdentifier
+              : currentPlayerIdentifier === PlayerIdentifier.PLAYER1
+              ? PlayerIdentifier.PLAYER2
+              : PlayerIdentifier.PLAYER1;
+          setSelectedTargetPlayer(targetPlayer);
+        } else {
+          // Default to current player if unclear
+          setSelectedTargetPlayer(currentPlayerIdentifier);
+        }
+      }
+    }
+  }, [
+    isOpen,
+    requirements,
+    currentStep,
+    selectedTargetPlayer,
+    currentPlayerIdentifier,
+  ]);
+
+  if (!isOpen || !requirements || !currentPlayerIdentifier) {
+    return null;
+  }
+
+  const handlePlayerSelection = (player: PlayerIdentifier) => {
+    setSelectedTargetPlayer(player);
+    setCurrentStep('cardSelection');
+  };
+
+  const handleSelectionComplete = (
+    selection: RequiredSelection,
+    value:
+      | string
+      | string[]
+      | number
+      | { instanceId: string; position: PokemonPosition }
+      | Array<{ instanceId: string; position: PokemonPosition }>
+  ) => {
+    const newData = { ...collectedData };
+
+    // Add targetPlayer if not already set
+    if (!newData.targetPlayer && selection.targetPlayer) {
+      newData.targetPlayer = selection.targetPlayer;
+    }
+
+    // Store selection based on type
+    // For multiple selections of the same type, we need to accumulate them
+    switch (selection.type) {
+      case TrainerSelectionType.BENCH_POKEMON:
+        // value should be { instanceId, position } or array of such objects
+        // Modals handle multiple selections internally and return array when done
+        if (typeof value === 'object' && !Array.isArray(value) && 'instanceId' in value) {
+          const pokemonData = value as { instanceId: string; position: PokemonPosition };
+          newData.pokemonInstanceId = pokemonData.instanceId;
+          newData.target = pokemonData.position;
+          // Store position for next selection (e.g., energy selection)
+          setSelectedPokemonPosition(pokemonData.position);
+        } else if (
+          Array.isArray(value) &&
+          value.length > 0 &&
+          typeof value[0] === 'object' &&
+          'instanceId' in value[0]
+        ) {
+          // For multiple Pokemon, store first one in standard fields, rest in array
+          const pokemonArray = value as Array<{
+            instanceId: string;
+            position: PokemonPosition;
+          }>;
+          if (pokemonArray[0]) {
+            newData.pokemonInstanceId = pokemonArray[0].instanceId;
+            newData.target = pokemonArray[0].position;
+            // Store position for next selection (e.g., energy selection)
+            setSelectedPokemonPosition(pokemonArray[0].position);
+          }
+          if (pokemonArray.length > 1) {
+            newData.selectedPokemon = pokemonArray;
+          }
+        }
+        break;
+
+      case TrainerSelectionType.ACTIVE_POKEMON_ENERGIES:
+        // value should be energyCardId or array of energyCardIds
+        // Modals handle multiple selections internally and return array when done
+        if (typeof value === 'string') {
+          newData.energyCardId = value;
+        } else if (Array.isArray(value) && value.length > 0) {
+          // Store as array for multiple, or single value for one
+          if (value.length === 1) {
+            newData.energyCardId = value[0];
+          } else {
+            newData.selectedEnergyCardIds = value;
+          }
+        }
+        break;
+
+      case TrainerSelectionType.DISCARD_PILE:
+      case TrainerSelectionType.DECK_CARDS:
+        // value should be cardId or array of cardIds
+        // Modals handle multiple selections internally and return array when done
+        if (typeof value === 'string') {
+          newData.selectedCardIds = [value];
+        } else if (Array.isArray(value)) {
+          // Ensure we preserve all selected cards, even if they have the same cardId
+          newData.selectedCardIds = value;
+        }
+        break;
+
+      case TrainerSelectionType.PLAYER_HAND:
+      case TrainerSelectionType.OPPONENT_HAND:
+        // For DISCARD_HAND effect, use handCardId instead of selectedCardIds
+        if (selection.effectType === TrainerEffectType.DISCARD_HAND) {
+          if (typeof value === 'string') {
+            newData.handCardId = value;
+          } else if (Array.isArray(value) && value.length > 0) {
+            // For single discard, use first card
+            newData.handCardId = value[0];
+            // If multiple cards need to be discarded, store rest in array
+            if (value.length > 1) {
+              newData.selectedCardIds = value.slice(1);
+            }
+          }
+        } else {
+          // For other hand selections (e.g., TRADE_CARDS), use selectedCardIds
+          if (typeof value === 'string') {
+            newData.selectedCardIds = [value];
+          } else if (Array.isArray(value)) {
+            newData.selectedCardIds = value;
+          }
+        }
+        break;
+
+      case TrainerSelectionType.PRIZES:
+        // value should be prizeIndex or array of prizeIndices
+        // Modals handle multiple selections internally and return array when done
+        if (typeof value === 'number') {
+          newData.prizeIndex = value;
+        } else if (Array.isArray(value) && value.length > 0) {
+          newData.prizeIndex = value[0]; // Store first, or could store as array if needed
+          if (value.length > 1) {
+            newData.selectedPrizeIndices = value;
+          }
+        }
+        break;
+    }
+
+    setCollectedData(newData);
+
+    // Move to next selection or complete
+    if (currentSelectionIndex < requirements.selections.length - 1) {
+      setCurrentSelectionIndex(currentSelectionIndex + 1);
+    } else {
+      // All selections complete - use guard to prevent double completion
+      if (!isCompleting) {
+        setIsCompleting(true);
+        setCurrentStep('complete');
+        onComplete(newData);
+        onClose();
+      }
+    }
+  };
+
+  const currentSelection = requirements.selections[currentSelectionIndex];
+  // Prioritize the selection's targetPlayer (from effect) over the selectedTargetPlayer
+  // This ensures we use the correct player based on the effect's target
+  const targetPlayerForSelection = currentSelection?.targetPlayer 
+    ? currentSelection.targetPlayer 
+    : (selectedTargetPlayer || currentPlayerIdentifier);
+
+  // Render coin flip modal
+  if (currentStep === 'coinFlip' && coinFlipState) {
+    return (
+      <CoinFlipModal
+        isOpen={true}
+        coinFlipState={coinFlipState}
+        onFlip={onCoinFlip || (() => {})}
+        onClose={onClose}
+        isFlipping={false}
+      />
+    );
+  }
+
+  // Render player selection modal
+  if (currentStep === 'playerSelection') {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+          <h3 className="text-lg font-semibold text-gray-800 mb-4">
+            Select Target Player
+          </h3>
+          <p className="text-gray-600 mb-4">
+            Choose which player's Pokemon this trainer card will affect
+          </p>
+
+          <div className="space-y-3 mb-4">
+            {requirements.allowedTargetPlayers.includes('PLAYER') && (
+              <button
+                onClick={() => handlePlayerSelection(currentPlayerIdentifier)}
+                className="w-full px-4 py-3 rounded-lg text-left transition-colors border-2 bg-blue-50 border-blue-200 hover:bg-blue-100 hover:border-blue-300"
+              >
+                <div className="font-semibold text-gray-800">Your Pokemon</div>
+                <div className="text-sm text-gray-600">Target your own Pokemon</div>
+              </button>
+            )}
+            {requirements.allowedTargetPlayers.includes('OPPONENT') && (
+              <button
+                onClick={() =>
+                  handlePlayerSelection(
+                    currentPlayerIdentifier === PlayerIdentifier.PLAYER1
+                      ? PlayerIdentifier.PLAYER2
+                      : PlayerIdentifier.PLAYER1
+                  )
+                }
+                className="w-full px-4 py-3 rounded-lg text-left transition-colors border-2 bg-red-50 border-red-200 hover:bg-red-100 hover:border-red-300"
+              >
+                <div className="font-semibold text-gray-800">Opponent's Pokemon</div>
+                <div className="text-sm text-gray-600">Target opponent's Pokemon</div>
+              </button>
+            )}
+          </div>
+
+          <div className="flex gap-3 justify-end">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Render appropriate selection modal
+  if (currentStep === 'cardSelection' && currentSelection && targetPlayerForSelection) {
+    const commonProps = {
+      isOpen: true,
+      targetPlayer: targetPlayerForSelection,
+      playerState,
+      opponentState,
+      playerCards,
+      opponentCards,
+      onClose: onClose, // Always allow cancel via X button
+      allowMultiple: currentSelection.count > 1,
+      maxSelections: currentSelection.count,
+    };
+
+    switch (currentSelection.type) {
+      case TrainerSelectionType.BENCH_POKEMON:
+        return (
+          <BenchPokemonSelectionModal
+            {...commonProps}
+            onSelect={(pokemon) =>
+              handleSelectionComplete(currentSelection, pokemon)
+            }
+            title="Select Pokemon"
+            description={`Select ${currentSelection.count} Pokemon to target`}
+          />
+        );
+
+      case TrainerSelectionType.ACTIVE_POKEMON_ENERGIES:
+        return (
+          <AttachedEnergiesSelectionModal
+            {...commonProps}
+            targetPokemon={selectedPokemonPosition || undefined}
+            onSelect={(energyCardId) =>
+              handleSelectionComplete(currentSelection, energyCardId)
+            }
+            title="Select Energy Card"
+            description={`Select ${currentSelection.count} energy card(s) to target${selectedPokemonPosition ? ` from selected Pokemon` : ''}`}
+          />
+        );
+
+      case TrainerSelectionType.DISCARD_PILE:
+        // Get discard pile cards based on target player
+        const discardPileCards = currentSelection.targetPlayer === currentPlayerIdentifier
+          ? (playerState?.discardPile || [])
+          : (opponentState?.discardPile || []);
+        
+        return (
+          <DiscardPileSelectionModal
+            {...commonProps}
+            discardPileCards={discardPileCards}
+            onSelect={(cardIdOrArray) =>
+              handleSelectionComplete(currentSelection, cardIdOrArray)
+            }
+            title="Select Card from Discard Pile"
+            description={`Select ${currentSelection.count} card(s) from discard pile`}
+            cardTypeFilter={currentSelection.cardType}
+          />
+        );
+
+      case TrainerSelectionType.DECK_CARDS:
+        return (
+          <DeckCardsSelectionModal
+            {...commonProps}
+            deckCards={[]} // TODO: Get from API if available
+            onSelect={(cardId) =>
+              handleSelectionComplete(currentSelection, cardId)
+            }
+            title="Select Card from Deck"
+            description={`Select ${currentSelection.count} card(s) from deck`}
+            cardTypeFilter={currentSelection.cardType}
+          />
+        );
+
+      case TrainerSelectionType.PLAYER_HAND:
+      case TrainerSelectionType.OPPONENT_HAND:
+        return (
+          <HandCardsSelectionModal
+            {...commonProps}
+            excludeCardId={trainerCard.cardId} // Exclude the trainer card that triggered this selection
+            onSelect={(cardId) =>
+              handleSelectionComplete(currentSelection, cardId)
+            }
+            title="Select Card from Hand"
+            description={`Select ${currentSelection.count} card(s) from hand`}
+            cardTypeFilter={currentSelection.cardType}
+          />
+        );
+
+      case TrainerSelectionType.PRIZES:
+        return (
+          <PrizeCardsSelectionModal
+            {...commonProps}
+            onSelect={(prizeIndex) =>
+              handleSelectionComplete(currentSelection, prizeIndex)
+            }
+            title="Select Prize Card"
+            description={`Select ${currentSelection.count} prize card(s)`}
+          />
+        );
+
+      default:
+        return null;
+    }
+  }
+
+  return null;
+};
+
+export default TrainerSelectionRouter;

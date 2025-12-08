@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { MatchStateResponse } from '../../../domain/types/match.types';
+import { MatchStateResponse, PlayerIdentifier } from '../../../domain/types/match.types';
 import { CardSummary } from '../../../../../../types';
 import { GameBoard } from '../GameBoard';
 import { ActionPanel } from '../ActionPanel';
@@ -18,6 +18,7 @@ interface PlayerTurnStateProps {
   selectedCardId?: string | null;
   highlightableTargets?: string[];
   isPlayerTurn: boolean;
+  currentPlayerIdentifier?: PlayerIdentifier | null;
   onCardClick?: (cardId: string, instanceKey: string) => void;
   onCardDoubleClick?: (cardId: string) => void;
   onTargetClick?: (instanceKey: string) => void;
@@ -25,6 +26,7 @@ interface PlayerTurnStateProps {
   onClearSelection?: () => void;
   isLoading?: boolean;
   onShowPrizeSelection?: () => void;
+  onDiscardPileDoubleClick?: () => void;
 }
 
 export const PlayerTurnState: React.FC<PlayerTurnStateProps> = ({
@@ -35,6 +37,7 @@ export const PlayerTurnState: React.FC<PlayerTurnStateProps> = ({
   selectedCardId,
   highlightableTargets,
   isPlayerTurn,
+  currentPlayerIdentifier,
   onCardClick,
   onCardDoubleClick,
   onTargetClick,
@@ -42,6 +45,7 @@ export const PlayerTurnState: React.FC<PlayerTurnStateProps> = ({
   onClearSelection,
   isLoading,
   onShowPrizeSelection,
+  onDiscardPileDoubleClick,
 }) => {
   return (
     <div className="flex flex-col h-full">
@@ -59,6 +63,7 @@ export const PlayerTurnState: React.FC<PlayerTurnStateProps> = ({
           onCardDoubleClick={onCardDoubleClick}
           onTargetClick={onTargetClick}
           onAction={onAction}
+          onDiscardPileDoubleClick={onDiscardPileDoubleClick}
         />
       </div>
 
@@ -71,11 +76,15 @@ export const PlayerTurnState: React.FC<PlayerTurnStateProps> = ({
             selectedCardInstance={selectedCardInstance}
             selectedCardId={selectedCardId}
             playerState={matchState.playerState}
+            opponentState={matchState.opponentState}
             playerCards={playerCards}
+            opponentCards={opponentCards}
+            currentPlayerIdentifier={currentPlayerIdentifier}
             onAction={onAction}
             onClearSelection={onClearSelection}
             isLoading={isLoading}
             onShowPrizeSelection={onShowPrizeSelection}
+            coinFlipState={matchState.coinFlipState}
           />
         </div>
       )}

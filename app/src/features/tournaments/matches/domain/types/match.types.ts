@@ -4,6 +4,7 @@
  */
 
 import { ActionData } from '../../../../../shared/types/common.types';
+import { CardId } from '../../../../../types/card.types';
 
 /**
  * Match state enum
@@ -167,11 +168,11 @@ export enum StatusEffect {
  */
 export interface PokemonInPlay {
   instanceId: string;
-  cardId: string;
+  cardId: CardId;
   position: PokemonPosition;
   currentHp: number;
   maxHp: number;
-  attachedEnergy: string[];
+  attachedEnergy: CardId[];
   statusEffect: StatusEffect;
   damageCounters: number;
 }
@@ -180,14 +181,15 @@ export interface PokemonInPlay {
  * Player state object (full state visible to player)
  */
 export interface PlayerState {
-  hand: string[]; // Card IDs in hand
+  hand: CardId[]; // Card IDs in hand
   handCount: number;
   deckCount: number;
   discardCount: number;
+  discardPile: CardId[]; // Card IDs in discard pile
   activePokemon: PokemonInPlay | null;
   bench: PokemonInPlay[]; // Max 5
   prizeCardsRemaining: number; // 0-6
-  attachedEnergy: string[]; // Energy attached to active
+  attachedEnergy: CardId[]; // Energy attached to active
 }
 
 /**
@@ -197,12 +199,13 @@ export interface OpponentState {
   handCount: number; // Number of cards (not actual cards)
   deckCount: number;
   discardCount: number;
+  discardPile: CardId[]; // Card IDs in discard pile
   activePokemon: PokemonInPlay | null;
   bench: PokemonInPlay[]; // Visible Pokemon
   benchCount: number;
   prizeCardsRemaining: number;
-  attachedEnergy: string[]; // Visible energy
-  revealedHand?: string[]; // Optional: Opponent's hand revealed during INITIAL_SETUP (reshuffle phase)
+  attachedEnergy: CardId[]; // Visible energy
+  revealedHand?: CardId[]; // Optional: Opponent's hand revealed during INITIAL_SETUP (reshuffle phase)
 }
 
 /**

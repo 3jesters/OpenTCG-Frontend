@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { MatchState, MatchStateResponse } from '../../../domain/types/match.types';
+import { MatchState, MatchStateResponse, PlayerIdentifier } from '../../../domain/types/match.types';
 import { CardSummary } from '../../../../../../types';
 import { ActionData } from '../../../../../../shared/types/common.types';
 import { WaitingForPlayersState } from '../MatchStates/WaitingForPlayersState';
@@ -29,6 +29,7 @@ interface MatchStateRouterProps {
   selectedCardId?: string | null;
   highlightableTargets?: string[];
   isPlayerTurn: boolean;
+  currentPlayerIdentifier?: PlayerIdentifier | null;
   onCardClick?: (cardId: string, instanceKey: string) => void;
   onCardDoubleClick?: (cardId: string) => void;
   onTargetClick?: (instanceKey: string) => void;
@@ -36,6 +37,7 @@ interface MatchStateRouterProps {
   onClearSelection?: () => void;
   isLoading?: boolean;
   onShowPrizeSelection?: () => void;
+  onDiscardPileDoubleClick?: () => void;
 }
 
 export const MatchStateRouter: React.FC<MatchStateRouterProps> = ({
@@ -47,6 +49,7 @@ export const MatchStateRouter: React.FC<MatchStateRouterProps> = ({
   selectedCardId,
   highlightableTargets,
   isPlayerTurn,
+  currentPlayerIdentifier,
   onCardClick,
   onCardDoubleClick,
   onTargetClick,
@@ -54,6 +57,7 @@ export const MatchStateRouter: React.FC<MatchStateRouterProps> = ({
   onClearSelection,
   isLoading,
   onShowPrizeSelection,
+  onDiscardPileDoubleClick,
 }) => {
   const commonProps = {
     matchState,
@@ -144,10 +148,12 @@ export const MatchStateRouter: React.FC<MatchStateRouterProps> = ({
           {...commonProps}
           selectedCardId={selectedCardId}
           isPlayerTurn={isPlayerTurn}
+          currentPlayerIdentifier={currentPlayerIdentifier}
           onAction={onAction}
           onClearSelection={onClearSelection}
           isLoading={isLoading}
           onShowPrizeSelection={onShowPrizeSelection}
+          onDiscardPileDoubleClick={onDiscardPileDoubleClick}
         />
       );
 

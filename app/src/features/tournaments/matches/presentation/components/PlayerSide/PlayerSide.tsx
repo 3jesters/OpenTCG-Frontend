@@ -26,6 +26,7 @@ interface PlayerSideProps {
   onAction?: (actionType: string, actionData: ActionData) => void; // Handler for direct actions like ATTACK
   animatedHand?: string[]; // Optional animated hand for drawing animation
   isAnimatingHand?: boolean; // Whether hand is currently animating
+  onDiscardPileDoubleClick?: () => void; // Handler for double clicking discard pile
 }
 
 /**
@@ -45,9 +46,10 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
   onCardClick,
   onCardDoubleClick,
   onTargetClick,
-  onAction,
+  onAction: _onAction,
   animatedHand,
   isAnimatingHand = false,
+  onDiscardPileDoubleClick,
 }) => {
   // Get top discard card if available
   // Note: We don't have access to the actual discard pile cards from playerState
@@ -309,6 +311,7 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
             discardCount={playerState.discardCount}
             topCard={topDiscardCard}
             isOpponent={false}
+            onDoubleClick={onDiscardPileDoubleClick}
           />
         </div>
       </div>

@@ -7,10 +7,14 @@ import React, { useState } from 'react';
 import {
   PlayerActionType,
   PlayerState,
+  OpponentState,
   PokemonPosition,
+  PlayerIdentifier,
+  CoinFlipState,
 } from '../../../domain/types/match.types';
 import { ActionData } from '../../../../../../shared/types/common.types';
 import { Attack, CardSummary, CardDetail } from '../../../../../../types';
+import { TrainerSelectionRouter } from '../TrainerSelectionModals';
 
 // Type guard to check if card has attacks property
 const hasAttacks = (card: CardSummary | undefined): card is CardDetail => {
@@ -23,11 +27,15 @@ interface ActionPanelProps {
   selectedCardInstance?: string | null;
   selectedCardId?: string | null;
   playerState?: PlayerState;
+  opponentState?: OpponentState;
   playerCards?: Map<string, CardSummary>; // Card data from deck (CardSummary can have attacks if it's actually CardDetail)
+  opponentCards?: Map<string, CardSummary>; // Opponent card data from deck
+  currentPlayerIdentifier?: PlayerIdentifier | null; // Current player's identifier (PLAYER1 or PLAYER2)
   onAction: (actionType: PlayerActionType | string, actionData: ActionData) => void;
   onClearSelection?: () => void;
   isLoading?: boolean;
   onShowPrizeSelection?: () => void; // Callback to show prize selection modal
+  coinFlipState?: CoinFlipState | null; // Coin flip state for trainer cards
 }
 
 /**
@@ -81,8 +89,8 @@ const getActionRequirements = (actionType: string): {
     case PlayerActionType.PLAY_TRAINER:
       return {
         needsCard: true,
-        needsTarget: false,
-        description: 'Select a trainer card',
+        needsTarget: true, // Trainer cards may need target selection (player + Pokemon position)
+        description: 'Select a trainer card and target',
       };
     case PlayerActionType.USE_ABILITY:
       return {
@@ -142,24 +150,32 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
   selectedCardInstance,
   selectedCardId,
   playerState,
+  opponentState,
   playerCards,
+  opponentCards,
+  currentPlayerIdentifier,
   onAction,
   onClearSelection,
   isLoading = false,
   onShowPrizeSelection,
+  coinFlipState,
 }) => {
   // Check if active Pokemon is selected (instance key starts with "active-")
   const isActivePokemonSelected = selectedCardInstance?.startsWith('active-') || false;
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showTargetModal, setShowTargetModal] = useState(false);
+  const [showTargetPlayerModal, setShowTargetPlayerModal] = useState(false);
   const [pendingAction, setPendingAction] = useState<{
     type: string;
     data: ActionData;
   } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [selectedTarget, setSelectedTarget] = useState<PokemonPosition | null>(null);
+  const [selectedTargetPlayer, setSelectedTargetPlayer] = useState<PlayerIdentifier | null>(null);
   const [showAttackSelection, setShowAttackSelection] = useState(false);
   const [selectedAttackIndex, setSelectedAttackIndex] = useState<number | null>(null);
+  const [showTrainerSelection, setShowTrainerSelection] = useState(false);
+  const [selectedTrainerCard, setSelectedTrainerCard] = useState<CardDetail | null>(null);
   
   // Get active Pokemon card ID for attack selection from playerCards map
   const activePokemonCardId = playerState?.activePokemon?.cardId;
@@ -168,12 +184,54 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
     setTimeout(() => setErrorMessage(null), 3000);
   };
 
-  const getAvailableTargets = (actionType?: string): Array<{ position: PokemonPosition; label: string }> => {
+  const getAvailableTargets = (actionType?: string, targetPlayer?: PlayerIdentifier | null): Array<{ position: PokemonPosition; label: string }> => {
     const targets: Array<{ position: PokemonPosition; label: string }> = [];
 
     if (!playerState) return targets;
 
     switch (actionType) {
+      case PlayerActionType.PLAY_TRAINER:
+        // For trainer cards, show targets based on selected targetPlayer
+        if (targetPlayer && currentPlayerIdentifier) {
+          const isTargetingSelf = targetPlayer === currentPlayerIdentifier;
+          const stateToUse = isTargetingSelf ? playerState : opponentState;
+          
+          if (stateToUse) {
+            // Add active Pokemon
+            if (stateToUse.activePokemon) {
+              targets.push({
+                position: PokemonPosition.ACTIVE,
+                label: `${isTargetingSelf ? 'Your' : "Opponent's"} Active Pokemon`,
+              });
+            } else {
+              // Even if no active Pokemon, allow selecting ACTIVE position
+              targets.push({
+                position: PokemonPosition.ACTIVE,
+                label: `${isTargetingSelf ? 'Your' : "Opponent's"} Active Pokemon (empty)`,
+              });
+            }
+            // Add bench positions (all 5 positions, whether occupied or not)
+            for (let i = 0; i < 5; i++) {
+              const benchPosition = `BENCH_${i}` as PokemonPosition;
+              const benchPokemon = stateToUse.bench?.find(p => p.position === benchPosition);
+              if (benchPokemon) {
+                targets.push({
+                  position: benchPosition,
+                  label: `${isTargetingSelf ? 'Your' : "Opponent's"} Bench ${i + 1} (${benchPokemon.cardId})`,
+                });
+              } else {
+                targets.push({
+                  position: benchPosition,
+                  label: `${isTargetingSelf ? 'Your' : "Opponent's"} Bench ${i + 1} (empty)`,
+                });
+              }
+            }
+          } else if (!isTargetingSelf && !opponentState) {
+            // If targeting opponent but opponentState is not available, show error
+            // This will be handled by the UI showing "No valid targets available"
+          }
+        }
+        break;
       case PlayerActionType.ATTACH_ENERGY:
         // Can attach to active or bench Pokemon
         if (playerState.activePokemon) {
@@ -319,7 +377,20 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
 
       case PlayerActionType.PLAY_TRAINER:
         actionData.cardId = selectedCardId;
-        break;
+        // Get trainer card details
+        if (selectedCardId && playerCards) {
+          const card = playerCards.get(selectedCardId);
+          // Check if card has trainerEffects (is CardDetail with trainer data)
+          if (card && 'trainerEffects' in card && card.trainerEffects) {
+            setSelectedTrainerCard(card as CardDetail);
+            setShowTrainerSelection(true);
+            return;
+          }
+        }
+        // Fallback to old behavior if no trainerEffects
+        setPendingAction({ type: actionType, data: actionData });
+        setShowTargetPlayerModal(true);
+        return;
 
       case PlayerActionType.SET_ACTIVE_POKEMON:
         actionData.cardId = selectedCardId;
@@ -415,10 +486,19 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
   const cancelAction = () => {
     setShowConfirmModal(false);
     setShowTargetModal(false);
+    setShowTargetPlayerModal(false);
     setShowAttackSelection(false);
     setPendingAction(null);
     setSelectedTarget(null);
+    setSelectedTargetPlayer(null);
     setSelectedAttackIndex(null);
+  };
+
+  const handleTargetPlayerSelection = (targetPlayer: PlayerIdentifier) => {
+    setSelectedTargetPlayer(targetPlayer);
+    setShowTargetPlayerModal(false);
+    // Now show Pokemon position selection
+    setShowTargetModal(true);
   };
 
   // Check if attack needs a target based on attack effects
@@ -489,11 +569,23 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
       return;
     }
 
+    // For trainer cards, also require targetPlayer
+    if (pendingAction.type === PlayerActionType.PLAY_TRAINER && !selectedTargetPlayer) {
+      setErrorMessage('Please select a target player first.');
+      clearError();
+      return;
+    }
+
     // Ensure target is always included and is a string
     const actionData: ActionData = {
       ...pendingAction.data,
       target: String(selectedTarget),
     };
+
+    // Add targetPlayer for trainer cards
+    if (pendingAction.type === PlayerActionType.PLAY_TRAINER && selectedTargetPlayer) {
+      actionData.targetPlayer = selectedTargetPlayer;
+    }
 
     // Actions that need confirmation after target selection
     const confirmActions = [PlayerActionType.ATTACK];
@@ -506,6 +598,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
       setShowTargetModal(false);
       setPendingAction(null);
       setSelectedTarget(null);
+      setSelectedTargetPlayer(null);
       setSelectedAttackIndex(null);
       if (onClearSelection) {
         onClearSelection();
@@ -526,7 +619,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
     );
   }
 
-  const availableTargets = getAvailableTargets(pendingAction?.type);
+  const availableTargets = getAvailableTargets(pendingAction?.type, selectedTargetPlayer);
 
   return (
     <>
@@ -695,6 +788,50 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
         );
       })()}
 
+      {/* Target Player Selection Modal (for trainer cards) */}
+      {showTargetPlayerModal && pendingAction && currentPlayerIdentifier && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 className="text-lg font-semibold text-gray-800 mb-4">
+              Select Target Player
+            </h3>
+            <p className="text-gray-600 mb-4">
+              Choose which player's Pokemon this trainer card will affect
+            </p>
+
+            <div className="space-y-3 mb-4">
+              <button
+                onClick={() => handleTargetPlayerSelection(currentPlayerIdentifier)}
+                className="w-full px-4 py-3 rounded-lg text-left transition-colors border-2 bg-blue-50 border-blue-200 hover:bg-blue-100 hover:border-blue-300"
+              >
+                <div className="font-semibold text-gray-800">Your Pokemon</div>
+                <div className="text-sm text-gray-600">Target your own Pokemon</div>
+              </button>
+              <button
+                onClick={() => handleTargetPlayerSelection(
+                  currentPlayerIdentifier === PlayerIdentifier.PLAYER1 
+                    ? PlayerIdentifier.PLAYER2 
+                    : PlayerIdentifier.PLAYER1
+                )}
+                className="w-full px-4 py-3 rounded-lg text-left transition-colors border-2 bg-red-50 border-red-200 hover:bg-red-100 hover:border-red-300"
+              >
+                <div className="font-semibold text-gray-800">Opponent's Pokemon</div>
+                <div className="text-sm text-gray-600">Target opponent's Pokemon</div>
+              </button>
+            </div>
+
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={cancelAction}
+                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Target Selection Modal */}
       {showTargetModal && pendingAction && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
@@ -815,6 +952,35 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
           </div>
         );
       })()}
+
+      {/* Trainer Selection Router */}
+      {selectedTrainerCard && (
+        <TrainerSelectionRouter
+          isOpen={showTrainerSelection}
+          trainerCard={selectedTrainerCard}
+          playerState={playerState}
+          opponentState={opponentState}
+          playerCards={playerCards as Map<string, CardDetail> | undefined}
+          opponentCards={opponentCards as Map<string, CardDetail> | undefined}
+          coinFlipState={coinFlipState}
+          onComplete={(actionData) => {
+            onAction(PlayerActionType.PLAY_TRAINER, actionData);
+            setShowTrainerSelection(false);
+            setSelectedTrainerCard(null);
+            if (onClearSelection) {
+              onClearSelection();
+            }
+          }}
+          onClose={() => {
+            setShowTrainerSelection(false);
+            setSelectedTrainerCard(null);
+          }}
+          onCoinFlip={() => {
+            // Coin flip will be handled by MatchPage
+            // This is a placeholder - actual coin flip should trigger GENERATE_COIN_FLIP action
+          }}
+        />
+      )}
     </>
   );
 };
