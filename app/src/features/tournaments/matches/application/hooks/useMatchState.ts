@@ -7,7 +7,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getMatchState } from '../../infrastructure/api';
+import { getMatchState, getMatchById } from '../../infrastructure/api';
 import {
   MatchStateResponse,
   MatchState,
@@ -16,7 +16,7 @@ import {
   detectStateChanges,
   StateChange,
 } from '../utils/stateChangeDetection';
-import { getPlayerIdentifier, isMyTurn } from '../utils/playerUtils';
+import { getPlayerIdentifier, getPlayerIdentifierFromMatch, isMyTurn } from '../utils/playerUtils';
 
 interface UseMatchStateOptions {
   enabled?: boolean;
@@ -93,6 +93,19 @@ export const useMatchState = (
     [pollingInterval]
   );
 
+  // Fetch match data to determine player identifier (player1Id/player2Id mapping)
+  const matchDataQuery = useQuery({
+    queryKey: ['match', matchId],
+    queryFn: async () => {
+      if (!matchId) {
+        throw new Error('Match ID is required');
+      }
+      return getMatchById(matchId);
+    },
+    enabled: enabled && !!matchId,
+    staleTime: 5 * 60 * 1000, // Match data doesn't change often, cache for 5 minutes
+  });
+
   const queryResult = useQuery<MatchStateResponse, Error>({
     queryKey: ['matchState', matchId, playerId],
     queryFn: async () => {
@@ -112,8 +125,15 @@ export const useMatchState = (
       
       const state = query.state.data?.state;
       const currentPlayer = query.state.data?.currentPlayer;
+      // Use match data if available for accurate turn detection
+      const matchDataForPolling = matchDataQuery.data
+        ? {
+            player1Id: matchDataQuery.data.player1Id,
+            player2Id: matchDataQuery.data.player2Id,
+          }
+        : null;
       const isMyTurnNow = currentPlayer && playerId 
-        ? isMyTurn(currentPlayer, playerId) 
+        ? isMyTurn(currentPlayer, playerId, matchDataForPolling) 
         : false;
       const interval = getPollingInterval(state, isMyTurnNow);
       
@@ -167,13 +187,23 @@ export const useMatchState = (
     queryResult.refetch();
   }, [queryResult]);
 
-  // Check if it's the current player's turn
+  // Get match data for player identification
+  const matchData = matchDataQuery.data
+    ? {
+        player1Id: matchDataQuery.data.player1Id,
+        player2Id: matchDataQuery.data.player2Id,
+      }
+    : null;
+
+  // Check if it's the current player's turn (use match data if available for accurate mapping)
   const myTurn = queryResult.data
-    ? isMyTurn(queryResult.data.currentPlayer, playerId)
+    ? isMyTurn(queryResult.data.currentPlayer, playerId, matchData)
     : false;
 
-  // Get player identifier
-  const myPlayerIdentifier = getPlayerIdentifier(playerId);
+  // Get player identifier (use match data if available for accurate mapping)
+  const myPlayerIdentifier = matchData
+    ? getPlayerIdentifierFromMatch(playerId, matchData)
+    : getPlayerIdentifier(playerId);
 
   return {
     ...queryResult,
