@@ -193,6 +193,7 @@ export const DrawingCardsState: React.FC<DrawingCardsStateProps> = ({
           isAnimatingHand={isDrawing}
           opponentAnimatedHand={isOpponentDrawing ? opponentAnimatedHand : undefined}
           isAnimatingOpponentHand={isOpponentDrawing}
+          matchState={matchState.state}
         />
       </div>
 

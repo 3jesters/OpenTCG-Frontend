@@ -185,10 +185,10 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
             newData.benchPosition = pokemonData.position;
           } 
           else {
-            newData.pokemonInstanceId = pokemonData.instanceId;
-            newData.target = pokemonData.position;
-            // Store position for next selection (e.g., energy selection)
-            setSelectedPokemonPosition(pokemonData.position);
+          newData.pokemonInstanceId = pokemonData.instanceId;
+          newData.target = pokemonData.position;
+          // Store position for next selection (e.g., energy selection)
+          setSelectedPokemonPosition(pokemonData.position);
           }
         } else if (
           Array.isArray(value) &&
@@ -214,10 +214,10 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
               newData.benchPosition = pokemonArray[0].position;
             } 
             else {
-              newData.pokemonInstanceId = pokemonArray[0].instanceId;
-              newData.target = pokemonArray[0].position;
-              // Store position for next selection (e.g., energy selection)
-              setSelectedPokemonPosition(pokemonArray[0].position);
+            newData.pokemonInstanceId = pokemonArray[0].instanceId;
+            newData.target = pokemonArray[0].position;
+            // Store position for next selection (e.g., energy selection)
+            setSelectedPokemonPosition(pokemonArray[0].position);
             }
           }
           if (pokemonArray.length > 1) {
@@ -445,7 +445,7 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
         const discardPileCards = isOpponentDiscard
           ? (opponentState?.discardPile || [])
           : (currentSelection.targetPlayer === currentPlayerIdentifier
-              ? (playerState?.discardPile || [])
+          ? (playerState?.discardPile || [])
               : (opponentState?.discardPile || []));
         
         return (

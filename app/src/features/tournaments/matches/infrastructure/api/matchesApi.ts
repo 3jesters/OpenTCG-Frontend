@@ -155,6 +155,19 @@ export const executeAction = async (
 };
 
 /**
+ * Cancel a match (only allowed when match is in WAITING_FOR_PLAYERS state)
+ */
+export const cancelMatch = async (
+  matchId: string,
+  playerId: string
+): Promise<void> => {
+  await apiClient.delete<void>(
+    API_ENDPOINTS.MATCHES.CANCEL(matchId),
+    { playerId }
+  );
+};
+
+/**
  * Matches API object (alternative export pattern)
  */
 export const matchesApi = {
@@ -165,5 +178,6 @@ export const matchesApi = {
   startMatch,
   getMatchState,
   executeAction,
+  cancelMatch,
 };
 

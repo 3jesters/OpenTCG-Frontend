@@ -3,7 +3,7 @@
  * Displays approve match button and handles opponent deck visibility
  */
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { MatchStateResponse, PlayerActionType } from '../../../domain/types/match.types';
 import { ActionData } from '../../../../../../shared/types/common.types';
 
@@ -16,13 +16,31 @@ export const MatchApprovalState: React.FC<MatchApprovalStateProps> = ({
   matchState,
   onAction,
 }) => {
-  const canApprove = matchState.availableActions.includes(PlayerActionType.APPROVE_MATCH);
+  const [isProcessing, setIsProcessing] = useState(false);
+  // Use explicit approval fields from server response
+  const playerHasApproved = matchState.playerHasApproved ?? false;
+  const opponentHasApproved = matchState.opponentHasApproved ?? false;
+  // Player can approve if they haven't approved yet
+  const canApprove = !playerHasApproved;
   const opponentDeckId = matchState.opponentDeckId;
   const playerDeckId = matchState.playerDeckId;
   const isOpponentDeckHidden = opponentDeckId === null;
 
+  // Reset processing state when approval is successful (playerHasApproved becomes true)
+  useEffect(() => {
+    if (playerHasApproved && isProcessing) {
+      setIsProcessing(false);
+    }
+  }, [playerHasApproved, isProcessing]);
+
   const handleApproveMatch = () => {
-    if (onAction && canApprove) {
+    // Prevent approval if already approved or currently processing
+    if (playerHasApproved || isProcessing) {
+      return;
+    }
+
+    if (onAction) {
+      setIsProcessing(true);
       onAction(PlayerActionType.APPROVE_MATCH, {});
     }
   };
@@ -80,9 +98,11 @@ export const MatchApprovalState: React.FC<MatchApprovalStateProps> = ({
         {/* Approval Status */}
         <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-4 mb-6">
           <p className="text-sm text-blue-800">
-            {canApprove
-              ? 'Click the button below to approve the match. Both players must approve before proceeding.'
-              : 'You have approved the match. Waiting for opponent to approve...'}
+            {playerHasApproved
+              ? opponentHasApproved
+                ? 'Both players have approved. Match will begin shortly...'
+                : 'You have approved the match. Waiting for opponent to approve...'
+              : 'Click the button below to approve the match. Both players must approve before proceeding.'}
           </p>
         </div>
 
@@ -90,17 +110,24 @@ export const MatchApprovalState: React.FC<MatchApprovalStateProps> = ({
         {canApprove && (
           <button
             onClick={handleApproveMatch}
-            className="px-8 py-4 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition-colors shadow-lg text-lg w-full max-w-md"
+            disabled={isProcessing}
+            className="px-8 py-4 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition-colors shadow-lg text-lg w-full max-w-md disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Approve Match
+            {isProcessing ? 'Processing...' : 'Approve Match'}
           </button>
         )}
 
         {/* Waiting Indicator */}
-        {!canApprove && (
+        {!canApprove && !opponentHasApproved && (
           <div className="flex items-center justify-center gap-3 text-gray-600">
             <div className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
             <span>Waiting for opponent to approve...</span>
+          </div>
+        )}
+        {!canApprove && opponentHasApproved && (
+          <div className="flex items-center justify-center gap-3 text-green-600">
+            <div className="text-2xl">✓</div>
+            <span className="font-semibold">Both players have approved! Match starting...</span>
           </div>
         )}
 

@@ -92,12 +92,14 @@ export function validateActionData(
 
     case PlayerActionType.DRAW_CARD:
     case PlayerActionType.DRAW_INITIAL_CARDS:
+    case PlayerActionType.SET_PRIZE_CARDS:
     case PlayerActionType.APPROVE_MATCH:
     case PlayerActionType.END_TURN:
     case PlayerActionType.COMPLETE_INITIAL_SETUP:
+    case PlayerActionType.CONFIRM_FIRST_PLAYER:
     case PlayerActionType.CONCEDE:
       // These actions should have empty actionData (or no validation needed)
-      // DRAW_CARD and END_TURN should have empty actionData per guide
+      // DRAW_CARD, END_TURN, SET_PRIZE_CARDS, and CONFIRM_FIRST_PLAYER should have empty actionData
       break;
 
     case PlayerActionType.ATTACK:

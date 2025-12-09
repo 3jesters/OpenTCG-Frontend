@@ -140,8 +140,25 @@ export class ApiClient {
   /**
    * Generic DELETE request
    */
-  async delete<T>(endpoint: string): Promise<T> {
-    const response = await this.client.delete<T>(endpoint);
+  async delete<T>(endpoint: string, params?: ApiQueryParams): Promise<T> {
+    const config: AxiosRequestConfig = {};
+    
+    if (params) {
+      // Filter out undefined values
+      const filteredParams = Object.entries(params).reduce(
+        (acc, [key, value]) => {
+          if (value !== undefined && value !== null) {
+            acc[key] = value;
+          }
+          return acc;
+        },
+        {} as ApiQueryParams
+      );
+      
+      config.params = filteredParams;
+    }
+
+    const response = await this.client.delete<T>(endpoint, config);
     return response.data;
   }
 }

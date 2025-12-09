@@ -29,18 +29,21 @@ export const TournamentDetailPage: React.FC = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCreateMatchModalOpen, setIsCreateMatchModalOpen] = useState(false);
   const [joinMatchId, setJoinMatchId] = useState<string | null>(null);
-  const { data: matchesData, isLoading: matchesLoading } = useMatches(
-    id || '',
-    MatchState.WAITING_FOR_PLAYERS,
-    username
-  );
 
-  // Fetch all matches (no state filter) to get running matches
+  // Fetch all matches (no state filter) - we'll filter client-side
   const { data: allMatchesData, isLoading: allMatchesLoading } = useMatches(
     id || '',
     undefined, // No state filter - get all matches
     username
   );
+
+  // Filter for waiting matches (WAITING_FOR_PLAYERS state)
+  const waitingMatches = useMemo(() => {
+    if (!allMatchesData?.matches) return [];
+    return allMatchesData.matches.filter(
+      (match) => match.state === MatchState.WAITING_FOR_PLAYERS
+    );
+  }, [allMatchesData]);
 
   // Filter for running matches (all active states except WAITING_FOR_PLAYERS, MATCH_ENDED, CANCELLED)
   const runningMatches = useMemo(() => {
@@ -50,6 +53,11 @@ export const TournamentDetailPage: React.FC = () => {
         match.state === MatchState.DECK_VALIDATION ||
         match.state === MatchState.MATCH_APPROVAL ||
         match.state === MatchState.PRE_GAME_SETUP ||
+        match.state === MatchState.DRAWING_CARDS ||
+        match.state === MatchState.SET_PRIZE_CARDS ||
+        match.state === MatchState.SELECT_ACTIVE_POKEMON ||
+        match.state === MatchState.SELECT_BENCH_POKEMON ||
+        match.state === MatchState.FIRST_PLAYER_SELECTION ||
         match.state === MatchState.INITIAL_SETUP ||
         match.state === MatchState.PLAYER_TURN ||
         match.state === MatchState.BETWEEN_TURNS
@@ -356,9 +364,9 @@ export const TournamentDetailPage: React.FC = () => {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-2xl font-bold text-gray-900">
               Open Matches
-              {matchesData && (
+              {waitingMatches.length > 0 && (
                 <span className="ml-3 text-lg font-normal text-gray-600">
-                  ({matchesData.matches.length})
+                  ({waitingMatches.length})
                 </span>
               )}
             </h2>
@@ -384,8 +392,8 @@ export const TournamentDetailPage: React.FC = () => {
           </div>
 
           <MatchList
-            matches={matchesData?.matches || []}
-            isLoading={matchesLoading}
+            matches={waitingMatches}
+            isLoading={allMatchesLoading}
             onJoin={(matchId) => setJoinMatchId(matchId)}
             tournamentId={id}
           />

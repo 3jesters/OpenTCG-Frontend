@@ -16,8 +16,10 @@ export enum MatchState {
   MATCH_APPROVAL = 'MATCH_APPROVAL', // Both players must approve before starting
   PRE_GAME_SETUP = 'PRE_GAME_SETUP',
   DRAWING_CARDS = 'DRAWING_CARDS',
+  SET_PRIZE_CARDS = 'SET_PRIZE_CARDS',
   SELECT_ACTIVE_POKEMON = 'SELECT_ACTIVE_POKEMON',
   SELECT_BENCH_POKEMON = 'SELECT_BENCH_POKEMON',
+  FIRST_PLAYER_SELECTION = 'FIRST_PLAYER_SELECTION', // Both players confirm first player after coin toss
   INITIAL_SETUP = 'INITIAL_SETUP', // Legacy state, kept for backward compatibility
   PLAYER_TURN = 'PLAYER_TURN',
   BETWEEN_TURNS = 'BETWEEN_TURNS',
@@ -122,6 +124,7 @@ export enum TurnPhase {
 export enum PlayerActionType {
   DRAW_CARD = 'DRAW_CARD', // Draw 1 card during gameplay turns
   DRAW_INITIAL_CARDS = 'DRAW_INITIAL_CARDS', // Draw initial 7 cards during DRAWING_CARDS state
+  SET_PRIZE_CARDS = 'SET_PRIZE_CARDS', // Set prize cards from deck during SET_PRIZE_CARDS state
   APPROVE_MATCH = 'APPROVE_MATCH', // Approve match before starting (both players must approve)
   PLAY_POKEMON = 'PLAY_POKEMON',
   SET_ACTIVE_POKEMON = 'SET_ACTIVE_POKEMON',
@@ -135,6 +138,7 @@ export enum PlayerActionType {
   DRAW_PRIZE = 'DRAW_PRIZE', // Draw a prize card when opponent's Pokemon is knocked out
   END_TURN = 'END_TURN',
   COMPLETE_INITIAL_SETUP = 'COMPLETE_INITIAL_SETUP', // Complete initial setup phase
+  CONFIRM_FIRST_PLAYER = 'CONFIRM_FIRST_PLAYER', // Confirm first player selection after coin toss
   GENERATE_COIN_FLIP = 'GENERATE_COIN_FLIP', // Generate coin flip for attacks and status checks
   CONCEDE = 'CONCEDE',
 }
@@ -273,6 +277,19 @@ export interface MatchStateResponse {
   playerDeckId: string | null;      // Player's deck ID
   opponentDeckId: string | null;     // Opponent's deck ID
   coinFlipState?: CoinFlipState | null;
+  playerHasApproved?: boolean;      // Whether the current player has approved the match
+  opponentHasApproved?: boolean;    // Whether the opponent has approved the match
+  playerHasDrawnValidHand?: boolean; // Whether the current player has drawn a valid hand
+  opponentHasDrawnValidHand?: boolean; // Whether the opponent has drawn a valid hand
+  coinTossResult?: PlayerIdentifier | null; // Result of the coin toss (PLAYER1 or PLAYER2)
+  firstPlayer?: PlayerIdentifier | null; // The player who goes first (set after coin toss)
+  playerReadyToStart?: boolean; // Whether the current player is ready to start (has completed setup)
+  opponentReadyToStart?: boolean; // Whether the opponent is ready to start (has completed setup)
+  playerHasConfirmedFirstPlayer?: boolean; // Whether the requesting player has confirmed the coin toss
+  opponentHasConfirmedFirstPlayer?: boolean; // Whether the opponent has confirmed the coin toss
+  // Legacy fields for backward compatibility
+  player1HasConfirmedFirstPlayer?: boolean; // Whether player1 has confirmed first player selection (deprecated, use playerHasConfirmedFirstPlayer)
+  player2HasConfirmedFirstPlayer?: boolean; // Whether player2 has confirmed first player selection (deprecated, use opponentHasConfirmedFirstPlayer)
 }
 
 /**

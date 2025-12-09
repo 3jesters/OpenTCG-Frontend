@@ -28,6 +28,7 @@ interface PlayerSideProps {
   animatedHand?: string[]; // Optional animated hand for drawing animation
   isAnimatingHand?: boolean; // Whether hand is currently animating
   onDiscardPileDoubleClick?: () => void; // Handler for double clicking discard pile
+  arePrizesInitialized?: boolean; // Whether prizes have been set/initialized
 }
 
 /**
@@ -51,6 +52,7 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
   animatedHand,
   isAnimatingHand = false,
   onDiscardPileDoubleClick,
+  arePrizesInitialized = true,
 }) => {
   // Get top discard card if available
   // Note: We don't have access to the actual discard pile cards from playerState
@@ -65,9 +67,9 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
   return (
     <div className="flex flex-col h-full bg-gradient-to-b from-blue-50 to-blue-100 p-4">
       {/* Main content area */}
-      <div className="flex-1 flex gap-4">
+      <div className="flex-1 flex gap-4 overflow-visible">
         {/* Left side - Cards and Pokemon */}
-        <div className="flex-1 flex flex-col gap-4">
+        <div className="flex-1 flex flex-col gap-4 overflow-visible">
           {/* Active Pokemon */}
           <div className="flex-shrink-0">
             <div className="text-xs text-gray-600 mb-1 font-semibold">
@@ -276,7 +278,7 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
           </div>
 
           {/* Hand (face up) */}
-          <div className="flex-shrink-0">
+          <div className="flex-shrink-0 overflow-visible relative z-10">
             <div className="text-xs text-gray-600 mb-1 font-semibold">
               Your Hand ({isAnimatingHand && animatedHand ? animatedHand.length : playerState.handCount})
             </div>
@@ -307,6 +309,7 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
           <PrizeCounter
             prizeCount={playerState.prizeCardsRemaining ?? 0}
             isOpponent={false}
+            isInitialized={arePrizesInitialized}
           />
           <DeckPile
             deckCount={playerState.deckCount}

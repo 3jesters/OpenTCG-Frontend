@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { PlayerState, OpponentState } from '../../../domain/types/match.types';
+import { PlayerState, OpponentState, MatchState } from '../../../domain/types/match.types';
 import { CardSummary } from '../../../../../../types';
 import { OpponentSide } from '../OpponentSide';
 import { PlayerSide } from '../PlayerSide';
@@ -28,6 +28,7 @@ interface GameBoardProps {
   opponentAnimatedHand?: number[]; // Optional animated hand count for opponent (array of counts to animate)
   isAnimatingOpponentHand?: boolean; // Whether opponent hand is currently animating
   onDiscardPileDoubleClick?: () => void; // Handler for double clicking discard pile
+  matchState?: MatchState; // Current match state to determine if prizes are initialized
 }
 
 /**
@@ -53,7 +54,11 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   opponentAnimatedHand,
   isAnimatingOpponentHand = false,
   onDiscardPileDoubleClick,
+  matchState,
 }) => {
+  // Prizes are not initialized during DRAWING_CARDS state
+  const arePrizesInitialized = matchState !== MatchState.DRAWING_CARDS;
+
   return (
     <div className="flex flex-col h-full min-h-screen bg-gradient-to-b from-gray-50 via-gray-100 to-blue-50">
       {/* Opponent Side (Top Half) */}
@@ -65,6 +70,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             onCardDoubleClick={onCardDoubleClick}
             animatedHand={opponentAnimatedHand}
             isAnimatingHand={isAnimatingOpponentHand}
+            arePrizesInitialized={arePrizesInitialized}
           />
         )}
       </div>
@@ -73,7 +79,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
       <BattleArena />
 
       {/* Player Side (Bottom Half) */}
-      <div className="flex-1 min-h-0 overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-visible">
         {playerState && (
           <PlayerSide
             playerState={playerState}
@@ -88,6 +94,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             animatedHand={animatedHand}
             isAnimatingHand={isAnimatingHand}
             onDiscardPileDoubleClick={onDiscardPileDoubleClick}
+            arePrizesInitialized={arePrizesInitialized}
           />
         )}
       </div>

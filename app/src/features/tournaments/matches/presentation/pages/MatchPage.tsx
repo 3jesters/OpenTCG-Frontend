@@ -3,11 +3,11 @@
  * Main game window component with complete rebuild including click-and-point mechanism
  */
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMatchState, useMatchActions, useStartMatch, useMatchDecks } from '../../application/hooks';
-import { PlayerActionType, PokemonPosition, CoinFlipResult } from '../../domain/types/match.types';
+import { PlayerActionType, PokemonPosition, CoinFlipResult, PlayerIdentifier, MatchState } from '../../domain/types/match.types';
 import { CardDetail, CardSummary } from '../../../../../types';
 import { ActionData } from '../../../../../shared/types/common.types';
 import { SelectionState } from '../../domain/types/selection.types';
@@ -20,11 +20,11 @@ import { MatchStateRouter } from '../components/MatchStateRouter';
 import { MatchStatusBar } from '../components/MatchStatusBar';
 import { CoinFlip } from '../components/CoinFlip';
 import { CoinFlipModal } from '../components/CoinFlipModal';
+import { CoinTossResultModal } from '../components/CoinTossResultModal/CoinTossResultModal';
 import { CardDetailModal } from '../components/CardDetailModal';
 import { MessageQueue } from '../components/MessageQueue';
 import { PrizeSelectionModal } from '../components/PrizeSelectionModal';
 import { DiscardPileSelectionModal } from '../components/TrainerSelectionModals/DiscardPileSelectionModal';
-import { PlayerIdentifier } from '../../domain/types/match.types';
 import { useAuth } from '../../../../auth/application/hooks';
 import { MatchProvider } from '../../application/state/MatchContext';
 
@@ -49,7 +49,11 @@ export const MatchPage: React.FC = () => {
   const [selectedCardDetail, setSelectedCardDetail] = useState<CardDetail | null>(null);
   const [showPrizeSelection, setShowPrizeSelection] = useState(false);
   const [showCoinFlipModal, setShowCoinFlipModal] = useState(false);
+  const [showCoinTossResultModal, setShowCoinTossResultModal] = useState(false);
   const [showDiscardPileModal, setShowDiscardPileModal] = useState(false);
+  const previousCoinTossResultRef = useRef<PlayerIdentifier | null | undefined>(undefined);
+  const previousCurrentPlayerRef = useRef<PlayerIdentifier | null | undefined>(undefined);
+  const hasInitializedRefsRef = useRef<boolean>(false);
 
   // Invalidate and refetch all match-related cache on mount
   useEffect(() => {
@@ -494,6 +498,55 @@ export const MatchPage: React.FC = () => {
     return undefined;
   }, [currentMatchState]);
 
+  // Detect coin toss result (for initial setup coin toss)
+  // Coin toss happens automatically when the first player confirms during FIRST_PLAYER_SELECTION
+  // Also handles migration case: when loading existing matches, server migration may set coinTossResult
+  useEffect(() => {
+    if (!currentMatchState) return;
+
+    const currentCoinTossResult = currentMatchState.coinTossResult;
+    const currentPlayer = currentMatchState.currentPlayer;
+    const matchState = currentMatchState.state;
+    const previousCoinTossResult = previousCoinTossResultRef.current;
+    const hasInitialized = hasInitializedRefsRef.current;
+
+    // Initialize refs on first load
+    if (!hasInitialized) {
+      previousCoinTossResultRef.current = currentCoinTossResult;
+      previousCurrentPlayerRef.current = currentPlayer;
+      hasInitializedRefsRef.current = true;
+      
+      // If coin toss result is already present when page loads:
+      // - Opponent confirmed first (new flow)
+      // - Server migration fixed inconsistent state (existing matches)
+      // Show the modal immediately
+      if (currentCoinTossResult !== null && 
+          currentCoinTossResult !== undefined && 
+          matchState === MatchState.FIRST_PLAYER_SELECTION) {
+        setShowCoinTossResultModal(true);
+      }
+      return;
+    }
+
+    // Check if coin toss just happened (only after refs are initialized):
+    // - coinTossResult is set (not null/undefined)
+    // - previousCoinTossResult was null/undefined (coin toss just occurred)
+    // - Match is in FIRST_PLAYER_SELECTION (coin toss happens when first player confirms)
+    const coinTossJustHappened =
+      currentCoinTossResult !== null &&
+      currentCoinTossResult !== undefined &&
+      (previousCoinTossResult === null || previousCoinTossResult === undefined) &&
+      matchState === MatchState.FIRST_PLAYER_SELECTION;
+
+    if (coinTossJustHappened) {
+      setShowCoinTossResultModal(true);
+    }
+
+    // Update previous values
+    previousCoinTossResultRef.current = currentCoinTossResult;
+    previousCurrentPlayerRef.current = currentPlayer;
+  }, [currentMatchState]);
+
   // Handle coin flip action
   const handleCoinFlip = useCallback(async () => {
     if (!matchId || !playerId) return;
@@ -711,6 +764,7 @@ export const MatchPage: React.FC = () => {
         <MatchStateRouter
           matchState={currentMatchState}
           playerId={playerId}
+          tournamentId={null}
           playerCards={playerDeck.cards}
           opponentCards={opponentDeck.cards}
           selectedCardInstance={selectionState.selectedCardInstance}
@@ -757,6 +811,20 @@ export const MatchPage: React.FC = () => {
           onFlip={handleCoinFlip}
           onClose={() => setShowCoinFlipModal(false)}
           isFlipping={isExecuting}
+        />
+      )}
+
+      {/* Coin Toss Result Modal (for initial setup) */}
+      {currentMatchState && (
+        <CoinTossResultModal
+          isOpen={showCoinTossResultModal}
+          coinTossResult={currentMatchState.coinTossResult || null}
+          firstPlayer={currentMatchState.firstPlayer || currentMatchState.currentPlayer || null}
+          currentPlayer={currentMatchState.currentPlayer || null}
+          myPlayerIdentifier={myPlayerIdentifier || null}
+          myUsername={username || null}
+          opponentUsername={null} // Opponent username not available in match state response
+          onClose={() => setShowCoinTossResultModal(false)}
         />
       )}
 

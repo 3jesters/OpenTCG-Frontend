@@ -3,12 +3,13 @@
  * Displays match summary in list view
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Match } from '../../../domain/entities/Match';
 import { MatchState } from '../../../domain/types/match.types';
 import { ROUTES } from '../../../../../../shared/constants';
 import { useAuth } from '../../../../../auth/application/hooks';
+import { useCancelMatch } from '../../../application/hooks';
 
 interface MatchCardProps {
   match: Match;
@@ -19,10 +20,12 @@ interface MatchCardProps {
 export const MatchCard: React.FC<MatchCardProps> = ({
   match,
   onJoin,
-  tournamentId: _tournamentId,
+  tournamentId,
 }) => {
   const navigate = useNavigate();
   const { username } = useAuth();
+  const cancelMatch = useCancelMatch();
+  const [isCancelling, setIsCancelling] = useState(false);
 
   const isRunningMatch = 
     match.state === MatchState.DECK_VALIDATION ||
@@ -63,6 +66,33 @@ export const MatchCard: React.FC<MatchCardProps> = ({
       onJoin(match.id);
     }
   };
+
+  const handleCancelMatch = async (e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent card click
+    if (!username) return;
+
+    if (window.confirm('Are you sure you want to cancel this match? This action cannot be undone.')) {
+      setIsCancelling(true);
+      try {
+        await cancelMatch.mutateAsync({
+          matchId: match.id,
+          playerId: username,
+          tournamentId,
+        });
+        // Navigate to tournament page after successful cancellation
+        if (tournamentId) {
+          navigate(ROUTES.TOURNAMENT_DETAIL(tournamentId));
+        } else {
+          navigate(ROUTES.TOURNAMENTS);
+        }
+      } catch (error) {
+        console.error('Failed to cancel match:', error);
+        alert('Failed to cancel match. Please try again.');
+      } finally {
+        setIsCancelling(false);
+      }
+    }
+  };
   const getStateBadgeColor = () => {
     switch (match.state) {
       case MatchState.WAITING_FOR_PLAYERS:
@@ -96,6 +126,16 @@ export const MatchCard: React.FC<MatchCardProps> = ({
         return 'Match Approval';
       case MatchState.PRE_GAME_SETUP:
         return 'Pre-Game Setup';
+      case MatchState.DRAWING_CARDS:
+        return 'Drawing Cards';
+      case MatchState.SET_PRIZE_CARDS:
+        return 'Setting Prizes';
+      case MatchState.SELECT_ACTIVE_POKEMON:
+        return 'Select Active';
+      case MatchState.SELECT_BENCH_POKEMON:
+        return 'Select Bench';
+      case MatchState.FIRST_PLAYER_SELECTION:
+        return 'First Player';
       case MatchState.INITIAL_SETUP:
         return 'Initial Setup';
       case MatchState.PLAYER_TURN:
@@ -136,8 +176,8 @@ export const MatchCard: React.FC<MatchCardProps> = ({
       } : undefined}
     >
       {/* Header */}
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex-1">
+      <div className="flex items-start justify-between mb-3 gap-3">
+        <div className="flex-1 min-w-0">
           <h3 className="text-lg font-semibold text-gray-900 mb-1">
             Match {truncateId(match.id)}
           </h3>
@@ -146,7 +186,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
           </p>
         </div>
         <span
-          className={`ml-3 inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${getStateBadgeColor()} whitespace-nowrap`}
+          className={`flex-shrink-0 inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${getStateBadgeColor()} whitespace-nowrap`}
         >
           {getStateDisplay()}
         </span>
@@ -223,7 +263,27 @@ export const MatchCard: React.FC<MatchCardProps> = ({
 
       {/* Actions */}
       <div className="flex items-center gap-2 pt-3 border-t border-gray-100" onClick={(e) => e.stopPropagation()}>
-        {isRunningMatch ? (
+        {match.state === MatchState.WAITING_FOR_PLAYERS && isUserInMatch ? (
+          <>
+            <div className="flex-1 px-4 py-2 text-sm font-medium text-center text-gray-600 bg-gray-50 border border-gray-200 rounded-md">
+              Waiting for Players
+            </div>
+            <button
+              onClick={handleCancelMatch}
+              disabled={isCancelling}
+              className="px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-md hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isCancelling ? 'Cancelling...' : 'Cancel'}
+            </button>
+          </>
+        ) : match.state === MatchState.WAITING_FOR_PLAYERS && canJoinMatch ? (
+          <button
+            onClick={handleJoinMatch}
+            className="flex-1 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 transition-colors"
+          >
+            Join Match
+          </button>
+        ) : isRunningMatch ? (
           <button
             onClick={handleViewMatch}
             className="flex-1 px-4 py-2 text-sm font-medium text-white bg-green-600 border border-transparent rounded-md hover:bg-green-700 transition-colors"

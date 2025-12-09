@@ -6,25 +6,31 @@
 import React from 'react';
 
 interface PrizeCounterProps {
-  prizeCount: number;
+  prizeCount: number | null | undefined;
   isOpponent?: boolean;
   maxPrizes?: number;
+  isInitialized?: boolean; // Whether prizes have been set/initialized
 }
 
 /**
  * Component to display prize card count
  * Shows remaining prizes out of maximum (default 6)
+ * If prizes are not initialized, shows only the count without labels
  */
 export const PrizeCounter: React.FC<PrizeCounterProps> = ({
   prizeCount,
   isOpponent = false,
+  isInitialized = true,
 }) => {
-  // Handle undefined/null values
-  const displayCount = prizeCount ?? 0;
+  // If prizes are not initialized, don't render anything
+  if (!isInitialized || prizeCount === null || prizeCount === undefined) {
+    return null;
+  }
+
+  const displayCount = prizeCount;
   const isLow = displayCount <= 2;
   const isCritical = displayCount === 0;
 
-  // Always render - don't hide even if count is 0
   return (
     <div
       className="flex flex-col items-center justify-center"

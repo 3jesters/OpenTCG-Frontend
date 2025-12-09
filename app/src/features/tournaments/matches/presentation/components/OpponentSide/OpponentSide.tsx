@@ -20,6 +20,7 @@ interface OpponentSideProps {
   onCardDoubleClick?: (cardId: string) => void;
   animatedHand?: number[]; // Optional animated hand count for drawing animation (array of counts to animate)
   isAnimatingHand?: boolean; // Whether hand is currently animating
+  arePrizesInitialized?: boolean; // Whether prizes have been set/initialized
 }
 
 /**
@@ -36,6 +37,7 @@ export const OpponentSide: React.FC<OpponentSideProps> = ({
   onCardDoubleClick,
   animatedHand,
   isAnimatingHand = false,
+  arePrizesInitialized = true,
 }) => {
   // Get top discard card if available
   // Note: We don't have access to the actual discard pile cards from opponentState
@@ -205,6 +207,7 @@ export const OpponentSide: React.FC<OpponentSideProps> = ({
           <PrizeCounter
             prizeCount={opponentState.prizeCardsRemaining ?? 0}
             isOpponent={true}
+            isInitialized={arePrizesInitialized}
           />
           <DeckPile
             deckCount={opponentState.deckCount}

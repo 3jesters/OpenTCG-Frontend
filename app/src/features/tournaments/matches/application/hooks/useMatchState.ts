@@ -77,8 +77,10 @@ export const useMatchState = (
       case MatchState.MATCH_APPROVAL:
       case MatchState.PRE_GAME_SETUP:
       case MatchState.DRAWING_CARDS:
+      case MatchState.SET_PRIZE_CARDS:
       case MatchState.SELECT_ACTIVE_POKEMON:
       case MatchState.SELECT_BENCH_POKEMON:
+      case MatchState.FIRST_PLAYER_SELECTION:
       case MatchState.INITIAL_SETUP:
           return pollingInterval || 5000; // 5 seconds for waiting/setup (per guide)
       case MatchState.MATCH_ENDED:

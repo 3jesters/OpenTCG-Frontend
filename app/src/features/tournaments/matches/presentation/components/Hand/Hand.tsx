@@ -1,9 +1,11 @@
 /**
  * OpenTCG Frontend - Hand Component
  * Displays player hand with horizontal scroll
+ * Uses condensed mode with overlapping cards when cards exceed available width
  */
 
-import React from 'react';
+import React, { useState, useRef, useLayoutEffect, useMemo } from 'react';
+import { BarsArrowUpIcon } from '@heroicons/react/24/outline';
 import { GameCard } from '../GameCard';
 import { CardSummary } from '../../../../../../types';
 
@@ -16,6 +18,15 @@ interface HandProps {
   selectedCardInstance?: string | null; // Unique identifier for selected card instance (e.g., "hand-0-cardId")
 }
 
+// Normal card dimensions: w-20 (80px) + gap-3 (12px) = ~92px per card
+// Condensed card dimensions: 64px width - 32px overlap = ~32px per card after first
+const NORMAL_CARD_WIDTH = 80; // w-20
+const NORMAL_GAP = 12; // gap-3
+const NORMAL_CARD_TOTAL = NORMAL_CARD_WIDTH + NORMAL_GAP;
+const CONDENSED_CARD_WIDTH = 64;
+const CONDENSED_OVERLAP = 32; // -ml-8
+const CONDENSED_CARD_TOTAL = CONDENSED_CARD_WIDTH - CONDENSED_OVERLAP; // After first card
+
 export const Hand: React.FC<HandProps> = ({
   cardIds,
   cards,
@@ -24,6 +35,74 @@ export const Hand: React.FC<HandProps> = ({
   onCardDoubleClick,
   selectedCardInstance,
 }) => {
+  const [hoveredCardIndex, setHoveredCardIndex] = useState<number | null>(null);
+  const [clickedCardIndex, setClickedCardIndex] = useState<number | null>(null);
+  const [isCondensedMode, setIsCondensedMode] = useState(false);
+  const [isSorted, setIsSorted] = useState(false);
+  const [sortedCardSet, setSortedCardSet] = useState<Set<string>>(new Set());
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Sort cards by name when sorting is enabled
+  // New cards that join are appended at the end (not automatically sorted)
+  const sortedCardIds = useMemo(() => {
+    if (!isSorted || isOpponent || !cards) {
+      return cardIds;
+    }
+
+    // Separate cards into sorted set (cards that were there when sorting was enabled)
+    // and new cards (cards added after sorting was enabled)
+    const sortedCards: string[] = [];
+    const newCards: string[] = [];
+
+    cardIds.forEach((cardId) => {
+      if (sortedCardSet.has(cardId)) {
+        sortedCards.push(cardId);
+      } else {
+        newCards.push(cardId);
+      }
+    });
+
+    // Sort only the cards that were in the sorted set
+    sortedCards.sort((a, b) => {
+      const cardA = cards.get(a);
+      const cardB = cards.get(b);
+      const nameA = cardA?.name || '';
+      const nameB = cardB?.name || '';
+      return nameA.localeCompare(nameB, undefined, { sensitivity: 'base' });
+    });
+
+    // Append new cards at the end
+    return [...sortedCards, ...newCards];
+  }, [cardIds, isSorted, isOpponent, cards, sortedCardSet]);
+
+  // Use sorted cardIds for display
+  const displayCardIds = isSorted ? sortedCardIds : cardIds;
+
+  // Measure container width and determine if condensed mode is needed
+  useLayoutEffect(() => {
+    const checkWidth = () => {
+      if (!containerRef.current || isOpponent || displayCardIds.length === 0) {
+        setIsCondensedMode(false);
+        return;
+      }
+
+      const containerWidth = containerRef.current.offsetWidth;
+      const padding = 32; // px-2 on both sides = 16px * 2
+      const availableWidth = containerWidth - padding;
+
+      // Calculate width needed for normal mode
+      const normalModeWidth = displayCardIds.length * NORMAL_CARD_TOTAL - NORMAL_GAP; // Subtract last gap
+
+      // Enable condensed mode only if normal mode would exceed available width
+      setIsCondensedMode(normalModeWidth > availableWidth);
+    };
+
+    checkWidth();
+    
+    // Recheck on window resize
+    window.addEventListener('resize', checkWidth);
+    return () => window.removeEventListener('resize', checkWidth);
+  }, [displayCardIds.length, isOpponent]);
 
   if (isOpponent) {
     // Opponent hand - show face-down cards, centered
@@ -52,27 +131,154 @@ export const Hand: React.FC<HandProps> = ({
     return <div className="h-28 flex items-center justify-center text-gray-400 text-sm">No cards in hand</div>;
   }
 
+  const handleSortClick = () => {
+    if (!isSorted) {
+      // Enable sorting: sort all current cards and track them
+      setIsSorted(true);
+      setSortedCardSet(new Set(cardIds));
+    } else {
+      // Disable sorting: return to original order
+      setIsSorted(false);
+      setSortedCardSet(new Set());
+    }
+  };
+
+  if (isCondensedMode) {
+    return (
+      <div className="relative">
+        {!isOpponent && (
+          <button
+            onClick={handleSortClick}
+            className={`
+              absolute top-0 right-0 z-20
+              p-1.5 rounded-md
+              transition-colors duration-200
+              ${isSorted 
+                ? 'bg-blue-500 text-white hover:bg-blue-600' 
+                : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
+              }
+              shadow-sm
+            `}
+            title={isSorted ? 'Disable sorting' : 'Sort cards by name'}
+            aria-label={isSorted ? 'Disable sorting' : 'Sort cards by name'}
+          >
+            <BarsArrowUpIcon className="w-4 h-4" />
+          </button>
+        )}
+        <div ref={containerRef} className="overflow-x-auto overflow-y-visible pb-2 pt-8">
+          <div className="flex items-end justify-center px-4 min-w-max mx-auto relative" style={{ height: '140px' }}>
+            {displayCardIds.map((cardId, index) => {
+              const instanceKey = `hand-${index}-${cardId}`;
+              const isHovered = hoveredCardIndex === index;
+              const isClicked = clickedCardIndex === index;
+              const isElevated = isHovered || isClicked;
+              const isSelected = selectedCardInstance === instanceKey;
+
+              return (
+                <div
+                  key={`${cardId}-${index}`}
+                  className={`
+                    flex-shrink-0 relative
+                    transition-all duration-300 ease-out
+                    ${index > 0 ? '-ml-8' : ''}
+                    ${isElevated ? 'z-50' : 'z-10'}
+                    cursor-pointer
+                  `}
+                  style={{
+                    width: isElevated ? '96px' : '64px',
+                    height: isElevated ? '128px' : '88px',
+                    transform: isElevated ? 'translateY(-32px)' : 'translateY(0)',
+                  }}
+                  onMouseEnter={() => {
+                    if (clickedCardIndex === null) {
+                      setHoveredCardIndex(index);
+                    }
+                  }}
+                  onMouseLeave={() => {
+                    if (clickedCardIndex !== index) {
+                      setHoveredCardIndex(null);
+                    }
+                  }}
+                  onClick={() => {
+                    // Toggle clicked state - if same card clicked again, deselect it
+                    if (clickedCardIndex === index) {
+                      setClickedCardIndex(null);
+                      setHoveredCardIndex(null);
+                    } else {
+                      setClickedCardIndex(index);
+                      setHoveredCardIndex(null);
+                    }
+                    onCardClick?.(cardId, instanceKey);
+                  }}
+                >
+                  <div
+                    className={`
+                      w-full h-full
+                      transition-all duration-300 ease-out
+                      ${isElevated ? 'shadow-2xl' : 'shadow-md'}
+                      ${isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : ''}
+                    `}
+                  >
+                    <GameCard
+                      cardId={cardId}
+                      card={cards?.get(cardId)}
+                      isSelectable={!!onCardClick}
+                      isSelected={isSelected}
+                      onDoubleClick={() => onCardDoubleClick?.(cardId)}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Normal mode - cards fit in available width
   return (
-    <div className="overflow-x-auto pb-2">
-      <div className="flex gap-3 min-w-max px-2 justify-center mx-auto">
-        {cardIds.map((cardId, index) => {
-          const instanceKey = `hand-${index}-${cardId}`;
-          return (
-            <div
-              key={`${cardId}-${index}`}
-              className="w-20 h-28 flex-shrink-0"
-              onClick={() => onCardClick?.(cardId, instanceKey)}
-            >
-              <GameCard
-                cardId={cardId}
-                card={cards?.get(cardId)}
-                isSelectable={!!onCardClick}
-                isSelected={selectedCardInstance === instanceKey}
-                onDoubleClick={() => onCardDoubleClick?.(cardId)}
-              />
-            </div>
-          );
-        })}
+    <div className="relative">
+      {!isOpponent && (
+        <button
+          onClick={handleSortClick}
+          className={`
+            absolute top-0 right-0 z-20
+            p-1.5 rounded-md
+            transition-colors duration-200
+            ${isSorted 
+              ? 'bg-blue-500 text-white hover:bg-blue-600' 
+              : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
+            }
+            shadow-sm
+          `}
+          title={isSorted ? 'Disable sorting' : 'Sort cards by name'}
+          aria-label={isSorted ? 'Disable sorting' : 'Sort cards by name'}
+        >
+          <BarsArrowUpIcon className="w-4 h-4" />
+        </button>
+      )}
+      <div ref={containerRef} className="overflow-x-auto pb-2">
+        <div className="flex gap-3 min-w-max px-2 justify-center mx-auto">
+          {displayCardIds.map((cardId, index) => {
+            const instanceKey = `hand-${index}-${cardId}`;
+            return (
+              <div
+                key={`${cardId}-${index}`}
+                className="w-20 h-28 flex-shrink-0"
+                onClick={() => onCardClick?.(cardId, instanceKey)}
+              >
+                <GameCard
+                  cardId={cardId}
+                  card={cards?.get(cardId)}
+                  isSelectable={!!onCardClick}
+                  isSelected={selectedCardInstance === instanceKey}
+                  onDoubleClick={() => onCardDoubleClick?.(cardId)}
+                />
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

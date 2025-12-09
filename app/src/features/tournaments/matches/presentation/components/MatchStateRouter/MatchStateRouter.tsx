@@ -12,8 +12,10 @@ import { DeckValidationState } from '../MatchStates/DeckValidationState';
 import { MatchApprovalState } from '../MatchStates/MatchApprovalState';
 import { PreGameSetupState } from '../MatchStates/PreGameSetupState';
 import { DrawingCardsState } from '../MatchStates/DrawingCardsState';
+import { SetPrizeCardsState } from '../MatchStates/SetPrizeCardsState';
 import { SelectActivePokemonState } from '../MatchStates/SelectActivePokemonState';
 import { SelectBenchPokemonState } from '../MatchStates/SelectBenchPokemonState';
+import { FirstPlayerSelectionState } from '../MatchStates/FirstPlayerSelectionState';
 import { InitialSetupState } from '../MatchStates/InitialSetupState';
 import { PlayerTurnState } from '../MatchStates/PlayerTurnState';
 import { BetweenTurnsState } from '../MatchStates/BetweenTurnsState';
@@ -23,6 +25,7 @@ import { CancelledState } from '../MatchStates/CancelledState';
 interface MatchStateRouterProps {
   matchState: MatchStateResponse;
   playerId: string | null | undefined;
+  tournamentId?: string | null;
   playerCards?: Map<string, CardSummary>;
   opponentCards?: Map<string, CardSummary>;
   selectedCardInstance?: string | null;
@@ -43,6 +46,7 @@ interface MatchStateRouterProps {
 export const MatchStateRouter: React.FC<MatchStateRouterProps> = ({
   matchState,
   playerId,
+  tournamentId,
   playerCards,
   opponentCards,
   selectedCardInstance,
@@ -72,7 +76,7 @@ export const MatchStateRouter: React.FC<MatchStateRouterProps> = ({
 
   switch (matchState.state) {
     case MatchState.WAITING_FOR_PLAYERS:
-      return <WaitingForPlayersState matchState={matchState} />;
+      return <WaitingForPlayersState matchState={matchState} tournamentId={tournamentId} />;
 
     case MatchState.DECK_VALIDATION:
       return <DeckValidationState matchState={matchState} />;
@@ -102,6 +106,20 @@ export const MatchStateRouter: React.FC<MatchStateRouterProps> = ({
         />
       );
 
+    case MatchState.SET_PRIZE_CARDS:
+      return (
+        <SetPrizeCardsState
+          matchState={matchState}
+          playerCards={playerCards}
+          opponentCards={opponentCards}
+          isPlayerTurn={isPlayerTurn}
+          onCardDoubleClick={onCardDoubleClick}
+          onAction={onAction}
+          onCardClick={onCardClick}
+          selectedCardInstance={selectedCardInstance}
+        />
+      );
+
     case MatchState.SELECT_ACTIVE_POKEMON:
       return (
         <SelectActivePokemonState
@@ -118,6 +136,15 @@ export const MatchStateRouter: React.FC<MatchStateRouterProps> = ({
           {...commonProps}
           selectedCardInstance={selectedCardInstance}
           highlightableTargets={highlightableTargets}
+          onAction={onAction}
+        />
+      );
+
+    case MatchState.FIRST_PLAYER_SELECTION:
+      return (
+        <FirstPlayerSelectionState
+          matchState={matchState}
+          playerId={playerId}
           onAction={onAction}
         />
       );
