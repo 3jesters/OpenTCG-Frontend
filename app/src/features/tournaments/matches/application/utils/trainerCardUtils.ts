@@ -93,22 +93,34 @@ export function getAllowedTargetPlayers(
 }
 
 /**
- * Determine selection type needed for an effect
+ * Determine selection type needed for an effect based on effect type and source property
+ * Uses the source property from the effect metadata to determine which modal to show
  */
 function getSelectionTypeForEffect(
   effectType: TrainerEffectType,
-  target: TrainerTarget
+  target: TrainerTarget,
+  source?: string
 ): TrainerSelectionType | null {
   switch (effectType) {
     case TrainerEffectType.SWITCH_ACTIVE:
     case TrainerEffectType.FORCE_SWITCH:
     case TrainerEffectType.RETURN_TO_HAND:
-    case TrainerEffectType.EVOLVE_POKEMON:
     case TrainerEffectType.DEVOLVE_POKEMON:
     case TrainerEffectType.HEAL:
     case TrainerEffectType.CURE_STATUS:
     case TrainerEffectType.ATTACH_TO_POKEMON:
       return TrainerSelectionType.BENCH_POKEMON;
+
+    case TrainerEffectType.EVOLVE_POKEMON:
+      // EVOLVE_POKEMON requires evolution card from HAND (source is required)
+      // First selection is Pokemon to evolve (BENCH_POKEMON), handled separately
+      // Second selection is evolution card from hand (PLAYER_HAND)
+      // This function returns the card selection type, not the Pokemon selection
+      if (source === 'HAND' || !source) {
+        // Default to HAND if source not specified (required per guide)
+        return TrainerSelectionType.PLAYER_HAND;
+      }
+      return null;
 
     case TrainerEffectType.DISCARD_ENERGY:
     case TrainerEffectType.REMOVE_ENERGY:
@@ -119,9 +131,20 @@ function getSelectionTypeForEffect(
 
     case TrainerEffectType.RETRIEVE_FROM_DISCARD:
     case TrainerEffectType.RETRIEVE_ENERGY:
+      // Use source property to determine which discard pile
+      // Defaults to DISCARD (player's discard) if not specified
+      if (source === 'OPPONENT_DISCARD') {
+        return TrainerSelectionType.DISCARD_PILE; // Still DISCARD_PILE type, but from opponent
+      }
+      // Default to player's discard pile
       return TrainerSelectionType.DISCARD_PILE;
 
     case TrainerEffectType.SEARCH_DECK:
+      // Use source property, defaults to DECK (player's deck)
+      if (source === 'DECK' || !source) {
+        return TrainerSelectionType.DECK_CARDS;
+      }
+      // Future: Could support OPPONENT_DECK
       return TrainerSelectionType.DECK_CARDS;
 
     case TrainerEffectType.LOOK_AT_DECK:
@@ -130,6 +153,7 @@ function getSelectionTypeForEffect(
 
     case TrainerEffectType.PUT_INTO_PLAY:
       // PUT_INTO_PLAY is handled specially in getRequiredCardSelections (two-step selection)
+      // Uses source to determine if card comes from HAND, DISCARD, or OPPONENT_DISCARD
       return null;
 
     case TrainerEffectType.DISCARD_HAND:
@@ -183,48 +207,70 @@ export function getRequiredCardSelections(
   const selections: RequiredSelection[] = [];
 
   for (const effect of effects) {
-    // PUT_INTO_PLAY requires special two-step selection:
-    // 1. First select card from discard pile (player's or opponent's based on source)
-    // 2. Then select bench position (player's or opponent's based on target)
+    // PUT_INTO_PLAY requires special handling based on source:
+    // - source: "HAND" -> Card is played directly (no selection needed, handled by server)
+    // - source: "DISCARD" or "OPPONENT_DISCARD" -> Two-step selection:
+    //   1. Select card from discard pile
+    //   2. Select bench position
     if (effect.effectType === TrainerEffectType.PUT_INTO_PLAY) {
-      // Determine discard pile source
       const source = effect.source || 'DISCARD';
-      const isOpponentDiscard = source === 'OPPONENT_DISCARD' || 
-        (!effect.source && (
-          effect.target === TrainerTarget.BENCHED_OPPONENTS ||
-          effect.target === TrainerTarget.ALL_OPPONENTS
-        ));
       
-      const discardTargetPlayer = isOpponentDiscard
-        ? (currentPlayerIdentifier === PlayerIdentifier.PLAYER1
-            ? PlayerIdentifier.PLAYER2
-            : PlayerIdentifier.PLAYER1)
-        : currentPlayerIdentifier;
+      // If source is HAND, card is played directly from hand (no selection needed)
+      // The server handles this automatically - just need to select bench position if needed
+      if (source === 'HAND') {
+        // Only need to select bench position if target requires it
+        const benchTargetPlayer = getTargetPlayerForSelection(
+          effect.target,
+          currentPlayerIdentifier
+        );
 
-      // First selection: Discard pile
-      selections.push({
-        type: TrainerSelectionType.DISCARD_PILE,
-        targetPlayer: discardTargetPlayer,
-        cardType: effect.cardType,
-        count: 1,
-        effectType: effect.effectType,
-        source: source,
-      });
+        if (benchTargetPlayer && effect.target !== TrainerTarget.SELF) {
+          selections.push({
+            type: TrainerSelectionType.BENCH_POKEMON,
+            targetPlayer: benchTargetPlayer,
+            cardType: effect.cardType,
+            count: 1,
+            effectType: effect.effectType,
+            target: effect.target,
+            source: source,
+          });
+        }
+        // If target is SELF, no selection needed - card is played directly
+      } else {
+        // Source is DISCARD or OPPONENT_DISCARD - need two-step selection
+        const isOpponentDiscard = source === 'OPPONENT_DISCARD';
+        
+        const discardTargetPlayer = isOpponentDiscard
+          ? (currentPlayerIdentifier === PlayerIdentifier.PLAYER1
+              ? PlayerIdentifier.PLAYER2
+              : PlayerIdentifier.PLAYER1)
+          : currentPlayerIdentifier;
 
-      // Second selection: Bench position
-      const benchTargetPlayer = getTargetPlayerForSelection(
-        effect.target,
-        currentPlayerIdentifier
-      );
+        // First selection: Discard pile
+        selections.push({
+          type: TrainerSelectionType.DISCARD_PILE,
+          targetPlayer: discardTargetPlayer,
+          cardType: effect.cardType,
+          count: 1,
+          effectType: effect.effectType,
+          source: source,
+        });
 
-      selections.push({
-        type: TrainerSelectionType.BENCH_POKEMON,
-        targetPlayer: benchTargetPlayer,
-        cardType: effect.cardType,
-        count: 1,
-        effectType: effect.effectType,
-        target: effect.target,
-      });
+        // Second selection: Bench position
+        const benchTargetPlayer = getTargetPlayerForSelection(
+          effect.target,
+          currentPlayerIdentifier
+        );
+
+        selections.push({
+          type: TrainerSelectionType.BENCH_POKEMON,
+          targetPlayer: benchTargetPlayer,
+          cardType: effect.cardType,
+          count: 1,
+          effectType: effect.effectType,
+          target: effect.target,
+        });
+      }
     }
     // For REMOVE_ENERGY and DISCARD_ENERGY, we need TWO selections:
     // 1. First select which Pokemon (BENCH_POKEMON)
@@ -258,11 +304,44 @@ export function getRequiredCardSelections(
           effectType: effect.effectType,
         });
       }
+    }
+    // EVOLVE_POKEMON requires two selections:
+    // 1. Pokemon to evolve (BENCH_POKEMON)
+    // 2. Evolution card from hand (PLAYER_HAND, source: HAND)
+    else if (effect.effectType === TrainerEffectType.EVOLVE_POKEMON) {
+      const targetPlayer = getTargetPlayerForSelection(
+        effect.target,
+        currentPlayerIdentifier
+      );
+
+      // First selection: Pokemon to evolve
+      selections.push({
+        type: TrainerSelectionType.BENCH_POKEMON,
+        targetPlayer,
+        cardType: effect.cardType,
+        count: 1,
+        effectType: effect.effectType,
+        target: effect.target,
+      });
+
+      // Second selection: Evolution card from hand (source: HAND is required)
+      const source = effect.source || 'HAND'; // Default to HAND per guide
+      if (source === 'HAND') {
+        selections.push({
+          type: TrainerSelectionType.PLAYER_HAND,
+          targetPlayer: currentPlayerIdentifier, // Always player's hand for evolution
+          cardType: effect.cardType,
+          count: 1,
+          effectType: effect.effectType,
+          source: source,
+        });
+      }
     } else {
-      // For other effects, use the standard selection logic
+      // For other effects, use the standard selection logic with source property
       const selectionType = getSelectionTypeForEffect(
         effect.effectType,
-        effect.target
+        effect.target,
+        effect.source
       );
 
       // Some effects always require a selection even if value is not specified
@@ -271,10 +350,18 @@ export function getRequiredCardSelections(
       const effectValue = effect.value !== undefined ? effect.value : 1;
       
       if (requiresSelection && effectValue > 0) {
-        const targetPlayer = getTargetPlayerForSelection(
+        // Determine target player based on source for discard/deck selections
+        let targetPlayer = getTargetPlayerForSelection(
           effect.target,
           currentPlayerIdentifier
         );
+
+        // For OPPONENT_DISCARD source, target player should be opponent
+        if (effect.source === 'OPPONENT_DISCARD') {
+          targetPlayer = currentPlayerIdentifier === PlayerIdentifier.PLAYER1
+            ? PlayerIdentifier.PLAYER2
+            : PlayerIdentifier.PLAYER1;
+        }
 
         const selection: RequiredSelection = {
           type: selectionType,
@@ -289,9 +376,23 @@ export function getRequiredCardSelections(
           selection.target = effect.target;
         }
 
-        // Add source for DISCARD_PILE selections if specified
-        if (selectionType === TrainerSelectionType.DISCARD_PILE && effect.source) {
+        // Add source property for all selections that use it
+        // This helps the UI determine which modal/card pool to show
+        if (effect.source) {
           selection.source = effect.source;
+        } else {
+          // Apply defaults per guide:
+          // RETRIEVE_FROM_DISCARD defaults to DISCARD
+          // RETRIEVE_ENERGY defaults to DISCARD
+          // SEARCH_DECK defaults to DECK
+          if (
+            effect.effectType === TrainerEffectType.RETRIEVE_FROM_DISCARD ||
+            effect.effectType === TrainerEffectType.RETRIEVE_ENERGY
+          ) {
+            selection.source = 'DISCARD';
+          } else if (effect.effectType === TrainerEffectType.SEARCH_DECK) {
+            selection.source = 'DECK';
+          }
         }
 
         selections.push(selection);

@@ -438,15 +438,17 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
         );
 
       case TrainerSelectionType.DISCARD_PILE:
-        // Get discard pile cards based on source field or target player
-        // If source is "OPPONENT_DISCARD", use opponent's discard pile
-        // Otherwise, use targetPlayer to determine which discard pile
+        // Use source property to determine which discard pile to show
+        // source: "DISCARD" or undefined -> player's discard pile
+        // source: "OPPONENT_DISCARD" -> opponent's discard pile
         const isOpponentDiscard = currentSelection.source === 'OPPONENT_DISCARD';
         const discardPileCards = isOpponentDiscard
           ? (opponentState?.discardPile || [])
-          : (currentSelection.targetPlayer === currentPlayerIdentifier
-          ? (playerState?.discardPile || [])
-              : (opponentState?.discardPile || []));
+          : (playerState?.discardPile || []);
+        
+        const discardTitle = isOpponentDiscard
+          ? "Select Card from Opponent's Discard Pile"
+          : "Select Card from Discard Pile";
         
         return (
           <DiscardPileSelectionModal
@@ -455,13 +457,20 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
             onSelect={(cardIdOrArray) =>
               handleSelectionComplete(currentSelection, cardIdOrArray)
             }
-            title="Select Card from Discard Pile"
-            description={`Select ${currentSelection.count} card(s) from discard pile`}
+            title={discardTitle}
+            description={`Select ${currentSelection.count} card(s) from ${isOpponentDiscard ? "opponent's " : ""}discard pile`}
             cardTypeFilter={currentSelection.cardType}
           />
         );
 
       case TrainerSelectionType.DECK_CARDS:
+        // Use source property (defaults to "DECK" for player's deck)
+        // Future: Could support "OPPONENT_DECK" if needed
+        const isOpponentDeck = currentSelection.source === 'OPPONENT_DECK';
+        const deckTitle = isOpponentDeck
+          ? "Select Card from Opponent's Deck"
+          : "Select Card from Deck";
+        
         return (
           <DeckCardsSelectionModal
             {...commonProps}
@@ -469,14 +478,24 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
             onSelect={(cardId) =>
               handleSelectionComplete(currentSelection, cardId)
             }
-            title="Select Card from Deck"
-            description={`Select ${currentSelection.count} card(s) from deck`}
+            title={deckTitle}
+            description={`Select ${currentSelection.count} card(s) from ${isOpponentDeck ? "opponent's " : ""}deck`}
             cardTypeFilter={currentSelection.cardType}
           />
         );
 
       case TrainerSelectionType.PLAYER_HAND:
       case TrainerSelectionType.OPPONENT_HAND:
+        // Use source property to determine which hand to show
+        // source: "HAND" or undefined -> player's hand
+        // For EVOLVE_POKEMON, source is always "HAND" (player's hand)
+        const isOpponentHand = currentSelection.type === TrainerSelectionType.OPPONENT_HAND;
+        const handTitle = isOpponentHand
+          ? "Select Card from Opponent's Hand"
+          : currentSelection.source === 'HAND' && currentSelection.effectType === TrainerEffectType.EVOLVE_POKEMON
+          ? "Select Evolution Card from Hand"
+          : "Select Card from Hand";
+        
         return (
           <HandCardsSelectionModal
             {...commonProps}
@@ -484,8 +503,8 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
             onSelect={(cardId) =>
               handleSelectionComplete(currentSelection, cardId)
             }
-            title="Select Card from Hand"
-            description={`Select ${currentSelection.count} card(s) from hand`}
+            title={handTitle}
+            description={`Select ${currentSelection.count} card(s) from ${isOpponentHand ? "opponent's " : ""}hand`}
             cardTypeFilter={currentSelection.cardType}
           />
         );
