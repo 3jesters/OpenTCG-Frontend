@@ -19,6 +19,7 @@ import {
   RequiredSelection,
 } from '../../../../application/utils/trainerCardUtils';
 import { TrainerEffectType } from '../../../../../../../types/card.types';
+import { TrainerSource } from '../../../../../../../types/enums';
 import { BenchPokemonSelectionModal } from '../BenchPokemonSelectionModal';
 import { AttachedEnergiesSelectionModal } from '../AttachedEnergiesSelectionModal';
 import { DiscardPileSelectionModal } from '../DiscardPileSelectionModal';
@@ -183,7 +184,11 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
             selection.effectType === TrainerEffectType.SWITCH_ACTIVE
           ) {
             newData.benchPosition = pokemonData.position;
-          } 
+          }
+          // For EVOLVE_POKEMON, only target is needed (not pokemonInstanceId)
+          else if (selection.effectType === TrainerEffectType.EVOLVE_POKEMON) {
+            newData.target = pokemonData.position;
+          }
           else {
           newData.pokemonInstanceId = pokemonData.instanceId;
           newData.target = pokemonData.position;
@@ -212,7 +217,11 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
               selection.effectType === TrainerEffectType.SWITCH_ACTIVE
             ) {
               newData.benchPosition = pokemonArray[0].position;
-            } 
+            }
+            // For EVOLVE_POKEMON, only target is needed (not pokemonInstanceId)
+            else if (selection.effectType === TrainerEffectType.EVOLVE_POKEMON) {
+              newData.target = pokemonArray[0].position;
+            }
             else {
             newData.pokemonInstanceId = pokemonArray[0].instanceId;
             newData.target = pokemonArray[0].position;
@@ -283,6 +292,15 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
             if (value.length > 1) {
               newData.selectedCardIds = value.slice(1);
             }
+          }
+        } else if (selection.effectType === TrainerEffectType.EVOLVE_POKEMON) {
+          // For EVOLVE_POKEMON, use evolutionCardId (singular string) instead of selectedCardIds
+          // This is the first selection: evolution card from hand
+          if (typeof value === 'string') {
+            newData.evolutionCardId = value;
+          } else if (Array.isArray(value) && value.length > 0) {
+            // Should only select one evolution card
+            newData.evolutionCardId = value[0];
           }
         } else {
           // For other hand selections (e.g., TRADE_CARDS), use selectedCardIds
@@ -439,9 +457,9 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
 
       case TrainerSelectionType.DISCARD_PILE:
         // Use source property to determine which discard pile to show
-        // source: "DISCARD" or undefined -> player's discard pile
-        // source: "OPPONENT_DISCARD" -> opponent's discard pile
-        const isOpponentDiscard = currentSelection.source === 'OPPONENT_DISCARD';
+        // source: DISCARD or undefined -> player's discard pile
+        // source: OPPONENT_DISCARD -> opponent's discard pile
+        const isOpponentDiscard = currentSelection.source === TrainerSource.OPPONENT_DISCARD;
         const discardPileCards = isOpponentDiscard
           ? (opponentState?.discardPile || [])
           : (playerState?.discardPile || []);
@@ -464,9 +482,9 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
         );
 
       case TrainerSelectionType.DECK_CARDS:
-        // Use source property (defaults to "DECK" for player's deck)
-        // Future: Could support "OPPONENT_DECK" if needed
-        const isOpponentDeck = currentSelection.source === 'OPPONENT_DECK';
+        // Use source property (defaults to DECK for player's deck)
+        // Future: Could support OPPONENT_DECK if needed
+        const isOpponentDeck = currentSelection.source === TrainerSource.OPPONENT_DECK;
         const deckTitle = isOpponentDeck
           ? "Select Card from Opponent's Deck"
           : "Select Card from Deck";
@@ -487,12 +505,12 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
       case TrainerSelectionType.PLAYER_HAND:
       case TrainerSelectionType.OPPONENT_HAND:
         // Use source property to determine which hand to show
-        // source: "HAND" or undefined -> player's hand
-        // For EVOLVE_POKEMON, source is always "HAND" (player's hand)
+        // source: HAND or undefined -> player's hand
+        // For EVOLVE_POKEMON, source is always HAND (player's hand)
         const isOpponentHand = currentSelection.type === TrainerSelectionType.OPPONENT_HAND;
         const handTitle = isOpponentHand
           ? "Select Card from Opponent's Hand"
-          : currentSelection.source === 'HAND' && currentSelection.effectType === TrainerEffectType.EVOLVE_POKEMON
+          : currentSelection.source === TrainerSource.HAND && currentSelection.effectType === TrainerEffectType.EVOLVE_POKEMON
           ? "Select Evolution Card from Hand"
           : "Select Card from Hand";
         

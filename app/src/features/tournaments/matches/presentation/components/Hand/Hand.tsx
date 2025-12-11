@@ -25,7 +25,6 @@ const NORMAL_GAP = 12; // gap-3
 const NORMAL_CARD_TOTAL = NORMAL_CARD_WIDTH + NORMAL_GAP;
 const CONDENSED_CARD_WIDTH = 64;
 const CONDENSED_OVERLAP = 32; // -ml-8
-const CONDENSED_CARD_TOTAL = CONDENSED_CARD_WIDTH - CONDENSED_OVERLAP; // After first card
 
 export const Hand: React.FC<HandProps> = ({
   cardIds,

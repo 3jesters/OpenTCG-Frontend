@@ -15,6 +15,8 @@ import {
 import { ActionData } from '../../../../../../shared/types/common.types';
 import { Attack, CardSummary, CardDetail } from '../../../../../../types';
 import { TrainerSelectionRouter } from '../TrainerSelectionModals';
+import { AbilitySelectionRouter } from '../AbilitySelectionModals';
+import { needsAbilityModal } from '../../../application/utils/abilityCardUtils';
 
 // Type guard to check if card has attacks property
 const hasAttacks = (card: CardSummary | undefined): card is CardDetail => {
@@ -94,8 +96,8 @@ const getActionRequirements = (actionType: string): {
       };
     case PlayerActionType.USE_ABILITY:
       return {
-        needsCard: false,
-        needsTarget: false,
+        needsCard: true,
+        needsTarget: true,
         description: 'Use ability on selected Pokemon',
       };
     case PlayerActionType.ATTACK:
@@ -176,6 +178,9 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
   const [selectedAttackIndex, setSelectedAttackIndex] = useState<number | null>(null);
   const [showTrainerSelection, setShowTrainerSelection] = useState(false);
   const [selectedTrainerCard, setSelectedTrainerCard] = useState<CardDetail | null>(null);
+  const [showAbilitySelection, setShowAbilitySelection] = useState(false);
+  const [selectedPokemonCard, setSelectedPokemonCard] = useState<CardDetail | null>(null);
+  const [selectedPokemonPosition, setSelectedPokemonPosition] = useState<PokemonPosition | null>(null);
   
   // Get active Pokemon card ID for attack selection from playerCards map
   const activePokemonCardId = playerState?.activePokemon?.cardId;
@@ -397,8 +402,63 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
         break;
 
       case PlayerActionType.USE_ABILITY:
-        if (selectedCardId) {
+        if (!selectedCardId) {
+          setErrorMessage('Please select a Pokemon with an ability to use.');
+          clearError();
+          return;
+        }
+
+        // Get the card details to check ability
+        const pokemonCard = playerCards?.get(selectedCardId) as CardDetail | undefined;
+        if (!pokemonCard || !pokemonCard.ability) {
+          setErrorMessage('Selected Pokemon does not have an ability.');
+          clearError();
+          return;
+        }
+
+        // Extract target position from selectedCardInstance
+        let pokemonPosition: PokemonPosition = PokemonPosition.ACTIVE;
+        if (selectedCardInstance) {
+          if (selectedCardInstance.startsWith('active-')) {
+            pokemonPosition = PokemonPosition.ACTIVE;
+          } else if (selectedCardInstance.startsWith('bench-')) {
+            // Bench Pokemon - extract instance ID and find position
+            const benchInstanceMatch = selectedCardInstance.match(/bench-([^-]+)-/);
+            if (benchInstanceMatch && playerState?.bench) {
+              const pokemon = playerState.bench.find(
+                (p) => p.instanceId === benchInstanceMatch[1]
+              );
+              if (pokemon) {
+                pokemonPosition = pokemon.position;
+              } else {
+                setErrorMessage('Could not determine bench position for selected Pokemon.');
+                clearError();
+                return;
+              }
+            } else {
+              setErrorMessage('Could not determine Pokemon position. Please select the Pokemon again.');
+              clearError();
+              return;
+            }
+          }
+        }
+
+        // Check if ability needs user input (modal)
+        const needsModal = needsAbilityModal(
+          pokemonCard.ability.activationType,
+          pokemonCard.ability.effects
+        );
+
+        if (needsModal) {
+          // Show ability selection modal
+          setSelectedPokemonCard(pokemonCard);
+          setSelectedPokemonPosition(pokemonPosition);
+          setShowAbilitySelection(true);
+          return; // Don't execute action yet, wait for selections
+        } else {
+          // No modal needed - submit directly
           actionData.cardId = selectedCardId;
+          actionData.target = pokemonPosition;
         }
         break;
 
@@ -978,6 +1038,33 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
           onCoinFlip={() => {
             // Coin flip will be handled by MatchPage
             // This is a placeholder - actual coin flip should trigger GENERATE_COIN_FLIP action
+          }}
+        />
+      )}
+
+      {/* Ability Selection Router */}
+      {selectedPokemonCard && selectedPokemonPosition !== null && (
+        <AbilitySelectionRouter
+          isOpen={showAbilitySelection}
+          pokemonCard={selectedPokemonCard}
+          pokemonPosition={selectedPokemonPosition}
+          playerState={playerState}
+          opponentState={opponentState}
+          playerCards={playerCards as Map<string, CardDetail> | undefined}
+          opponentCards={opponentCards as Map<string, CardDetail> | undefined}
+          onComplete={(actionData) => {
+            onAction(PlayerActionType.USE_ABILITY, actionData);
+            setShowAbilitySelection(false);
+            setSelectedPokemonCard(null);
+            setSelectedPokemonPosition(null);
+            if (onClearSelection) {
+              onClearSelection();
+            }
+          }}
+          onClose={() => {
+            setShowAbilitySelection(false);
+            setSelectedPokemonCard(null);
+            setSelectedPokemonPosition(null);
           }}
         />
       )}

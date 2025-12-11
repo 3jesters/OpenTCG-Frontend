@@ -82,15 +82,17 @@ These effect types have **default** source behavior if `source` is omitted:
 
 **Client Implementation:**
 
-1. Show Pokémon selection modal (active + bench based on `target`)
+1. Show hand selection modal filtered to evolution cards (source: HAND)
 
-2. User selects Pokémon to evolve
+2. User selects evolution card from hand
 
-3. Show hand selection modal filtered to evolution cards
+3. Show Pokémon selection modal (active + bench based on `target`)
 
-4. User selects evolution card from hand
+4. User selects Pokémon to evolve
 
 5. Send `target` and `evolutionCardId` in actionData
+
+**Note:** Source selection always comes first when a source property exists.
 
 **Example Card:** Pokémon Breeder
 

@@ -9,8 +9,14 @@ import {
   EvolutionStage,
   AbilityActivationType,
   UsageLimit,
+  GameEventType,
   TrainerType,
   EnergyType,
+  TrainerSource,
+  AbilityEffectType,
+  AbilityTarget,
+  AbilitySource,
+  AbilitySelector,
 } from './enums';
 
 /**
@@ -44,17 +50,31 @@ export interface Ability {
   name: string;
   text: string;
   activationType: AbilityActivationType;
-  usageLimit: UsageLimit;
+  triggerEvent?: GameEventType; // Only present for TRIGGERED abilities
+  usageLimit?: UsageLimit; // Only present for ACTIVATED abilities
   effects?: AbilityEffect[];
 }
 
 /**
- * Structured ability effect (for advanced features)
+ * Structured ability effect (matches server-side structure)
  */
 export interface AbilityEffect {
-  type: string;
-  value?: number | string;
-  condition?: string;
+  effectType: AbilityEffectType;
+  target: AbilityTarget;
+  source?: AbilitySource; // Source for card retrieval/movement effects (HAND, DISCARD, DECK, SELF)
+  count?: number | 'all'; // Number of cards to select/affect
+  amount?: number; // Amount for effects like HEAL, damage reduction, etc.
+  energyType?: EnergyType; // Filter for energy card types
+  cardType?: 'Any' | 'ENERGY' | 'POKEMON' | 'Trainer' | 'Basic Pokemon' | 'Energy';
+  pokemonType?: PokemonType; // Filter for Pokemon types
+  targetPokemonType?: PokemonType; // Filter for target Pokemon types
+  statusCondition?: string; // Status condition to apply (for STATUS_CONDITION effect)
+  modifier?: number; // Modifier value (for BOOST_ATTACK, BOOST_HP, etc.)
+  affectedTypes?: PokemonType[]; // Types affected by boost effects
+  duration?: string; // Duration for effects like PREVENT_DAMAGE (e.g., "TURN")
+  selector?: AbilitySelector; // How cards are selected (CHOICE or RANDOM)
+  destination?: 'HAND' | 'BENCH' | 'DISCARD'; // Destination for SEARCH_DECK effect
+  with?: AbilityTarget; // Target for SWITCH_POKEMON effect
 }
 
 /**
@@ -152,7 +172,7 @@ export interface TrainerEffect {
   cardType?: 'Any' | 'ENERGY' | 'POKEMON' | 'Trainer' | 'Basic Pokemon' | 'Energy';
   condition?: string; // Optional condition text (e.g., "if heads", "if tails")
   description: string;
-  source?: string; // Optional source for card retrieval/movement effects (e.g., "DISCARD", "OPPONENT_DISCARD", "HAND", "DECK")
+  source?: TrainerSource; // Optional source for card retrieval/movement effects
 }
 
 /**

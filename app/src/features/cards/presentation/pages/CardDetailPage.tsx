@@ -253,8 +253,38 @@ export const CardDetailPage: React.FC = () => {
                 <div className="bg-white rounded-lg shadow-sm p-6">
                   <h2 className="text-xl font-bold text-gray-900 mb-4">Ability</h2>
                   <div className="border-l-4 border-purple-500 pl-4">
-                    <h3 className="font-bold text-lg mb-1">{card.ability.name}</h3>
-                    <p className="text-gray-700 text-sm">{card.ability.text}</p>
+                    <div className="flex items-start justify-between mb-2">
+                      <h3 className="font-bold text-lg mb-1">{card.ability.name}</h3>
+                      <span className="text-xs font-semibold text-purple-700 bg-purple-200 px-2 py-1 rounded">
+                        {card.ability.activationType === 'PASSIVE' && 'Passive'}
+                        {card.ability.activationType === 'TRIGGERED' && 'Triggered'}
+                        {card.ability.activationType === 'ACTIVATED' && 'Activated'}
+                      </span>
+                    </div>
+                    <p className="text-gray-700 text-sm mb-2">{card.ability.text}</p>
+                    {/* Show trigger event for TRIGGERED abilities */}
+                    {card.ability.activationType === 'TRIGGERED' && card.ability.triggerEvent && (
+                      <div className="mt-2 text-xs text-purple-700">
+                        <span className="font-semibold">Triggers:</span>{' '}
+                        <span className="italic">
+                          {card.ability.triggerEvent
+                            .split('_')
+                            .map(word => word.charAt(0) + word.slice(1).toLowerCase())
+                            .join(' ')}
+                        </span>
+                      </div>
+                    )}
+                    {/* Show usage limit for ACTIVATED abilities */}
+                    {card.ability.activationType === 'ACTIVATED' && card.ability.usageLimit && (
+                      <div className="mt-2 text-xs text-purple-700">
+                        <span className="font-semibold">Usage:</span>{' '}
+                        <span className="italic">
+                          {card.ability.usageLimit === 'ONCE_PER_TURN' && 'Once per turn'}
+                          {card.ability.usageLimit === 'ONCE_PER_GAME' && 'Once per game'}
+                          {card.ability.usageLimit === 'UNLIMITED' && 'Unlimited'}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

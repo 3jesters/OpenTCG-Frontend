@@ -73,6 +73,20 @@ export enum UsageLimit {
 }
 
 /**
+ * Game event types that trigger abilities
+ */
+export enum GameEventType {
+  WHEN_PLAYED = 'WHEN_PLAYED',
+  WHEN_DAMAGED = 'WHEN_DAMAGED',
+  WHEN_ATTACKING = 'WHEN_ATTACKING',
+  WHEN_DEFENDING = 'WHEN_DEFENDING',
+  BETWEEN_TURNS = 'BETWEEN_TURNS',
+  WHEN_KNOCKED_OUT = 'WHEN_KNOCKED_OUT',
+  START_OF_TURN = 'START_OF_TURN',
+  END_OF_TURN = 'END_OF_TURN',
+}
+
+/**
  * Types of Trainer cards
  */
 export enum TrainerType {
@@ -97,5 +111,66 @@ export enum EnergyType {
   FAIRY = 'FAIRY',
   DRAGON = 'DRAGON',
   COLORLESS = 'COLORLESS',
+}
+
+/**
+ * Trainer effect source - where cards come from for selection/retrieval
+ */
+export enum TrainerSource {
+  HAND = 'HAND',
+  DISCARD = 'DISCARD',
+  OPPONENT_DISCARD = 'OPPONENT_DISCARD',
+  DECK = 'DECK',
+  OPPONENT_DECK = 'OPPONENT_DECK',
+}
+
+/**
+ * Ability effect types
+ */
+export enum AbilityEffectType {
+  ENERGY_ACCELERATION = 'ENERGY_ACCELERATION',
+  HEAL = 'HEAL',
+  DRAW_CARDS = 'DRAW_CARDS',
+  SEARCH_DECK = 'SEARCH_DECK',
+  RETRIEVE_FROM_DISCARD = 'RETRIEVE_FROM_DISCARD',
+  ATTACH_FROM_DISCARD = 'ATTACH_FROM_DISCARD',
+  DISCARD_FROM_HAND = 'DISCARD_FROM_HAND',
+  SWITCH_POKEMON = 'SWITCH_POKEMON',
+  STATUS_CONDITION = 'STATUS_CONDITION',
+  BOOST_ATTACK = 'BOOST_ATTACK',
+  BOOST_HP = 'BOOST_HP',
+  PREVENT_DAMAGE = 'PREVENT_DAMAGE',
+  REDUCE_DAMAGE = 'REDUCE_DAMAGE',
+}
+
+/**
+ * Ability target types (for ability effects)
+ */
+export enum AbilityTarget {
+  SELF = 'SELF',
+  ALL_YOURS = 'ALL_YOURS',
+  ACTIVE = 'ACTIVE',
+  BENCHED_YOURS = 'BENCHED_YOURS',
+  DEFENDING = 'DEFENDING',
+  OPPONENT_ACTIVE = 'OPPONENT_ACTIVE',
+  OPPONENT_BENCH = 'OPPONENT_BENCH',
+}
+
+/**
+ * Ability effect source - where cards come from for ability effects
+ */
+export enum AbilitySource {
+  HAND = 'HAND',
+  DISCARD = 'DISCARD',
+  DECK = 'DECK',
+  SELF = 'SELF',
+}
+
+/**
+ * Card selector type for ability effects
+ */
+export enum AbilitySelector {
+  CHOICE = 'CHOICE',
+  RANDOM = 'RANDOM',
 }
 

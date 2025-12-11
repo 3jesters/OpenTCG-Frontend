@@ -6,6 +6,7 @@
 import React, { useEffect } from 'react';
 import { CardDetail } from '../../../../../../types';
 import { ColorMap } from '../../../../../../shared/types/common.types';
+import { AbilityActivationType, UsageLimit } from '../../../../../../types/enums';
 
 interface CardDetailModalProps {
   isOpen: boolean;
@@ -96,6 +97,14 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
 
   if (!isOpen || !card) return null;
 
+  // Type guard: card is definitely CardDetail at this point
+  const cardDetail = card as CardDetail;
+  
+  // Check for pokemonPower property (may exist in runtime but not in type)
+  const pokemonPower = 'pokemonPower' in cardDetail 
+    ? (cardDetail as CardDetail & { pokemonPower?: string | { name?: string; text?: string; description?: string } }).pokemonPower
+    : undefined;
+
   const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.target === e.currentTarget) {
       onClose();
@@ -140,8 +149,8 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
             <div className="sticky top-6 self-start">
               <div className="bg-white rounded-lg shadow-lg overflow-hidden">
                 <img
-                  src={card.imageUrl}
-                  alt={card.name}
+                  src={cardDetail.imageUrl}
+                  alt={cardDetail.name}
                   className="w-full"
                   onError={(e) => {
                     const target = e.target as HTMLImageElement;
@@ -157,75 +166,126 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
               <div>
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex-1">
-                    <h2 className="text-3xl font-bold text-gray-900 mb-1">{card.name}</h2>
+                    <h2 className="text-3xl font-bold text-gray-900 mb-1">{cardDetail.name}</h2>
                     <p className="text-gray-600 text-sm">
-                      {card.setName} • #{card.cardNumber}
-                      {card.pokemonNumber && ` • ${card.pokemonNumber}`}
+                      {cardDetail.setName} • #{cardDetail.cardNumber}
+                      {cardDetail.pokemonNumber && ` • ${cardDetail.pokemonNumber}`}
                     </p>
                   </div>
-                  <div className={`${getRarityColor(card.rarity)} text-white px-3 py-1 rounded-full text-xs font-semibold ml-4`}>
-                    {formatRarity(card.rarity)}
+                  <div className={`${getRarityColor(cardDetail.rarity)} text-white px-3 py-1 rounded-full text-xs font-semibold ml-4`}>
+                    {formatRarity(cardDetail.rarity)}
                   </div>
                 </div>
 
                 {/* Basic info */}
                 <div className="grid grid-cols-2 gap-3 mt-4">
-                  {card.cardType && (
+                  {cardDetail.cardType && (
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 mb-1">Card Type</p>
-                      <p className="font-semibold text-sm">{card.cardType}</p>
+                      <p className="font-semibold text-sm">{cardDetail.cardType}</p>
                     </div>
                   )}
-                  {card.pokemonType && (
+                  {cardDetail.pokemonType && (
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 mb-1">Type</p>
-                      <span className={`inline-block px-2 py-1 rounded text-white text-xs font-semibold ${getPokemonTypeColor(card.pokemonType)}`}>
-                        {formatEnergyType(card.pokemonType)}
+                      <span className={`inline-block px-2 py-1 rounded text-white text-xs font-semibold ${getPokemonTypeColor(cardDetail.pokemonType)}`}>
+                        {formatEnergyType(cardDetail.pokemonType)}
                       </span>
                     </div>
                   )}
-                  {card.hp !== undefined && (
+                  {cardDetail.hp !== undefined && (
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 mb-1">HP</p>
-                      <p className="font-bold text-red-600 text-lg">{card.hp}</p>
+                      <p className="font-bold text-red-600 text-lg">{cardDetail.hp}</p>
                     </div>
                   )}
-                  {card.stage && (
+                  {cardDetail.stage && (
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 mb-1">Stage</p>
-                      <p className="font-semibold text-sm">{card.stage.replace('_', ' ')}</p>
+                      <p className="font-semibold text-sm">{cardDetail.stage.replace('_', ' ')}</p>
                     </div>
                   )}
-                  {card.evolvesFrom && (
+                  {cardDetail.evolvesFrom && (
                     <div className="bg-gray-50 rounded-lg p-3 col-span-2">
                       <p className="text-xs text-gray-500 mb-1">Evolves From</p>
-                      <p className="font-semibold text-sm">{card.evolvesFrom}</p>
+                      <p className="font-semibold text-sm">{cardDetail.evolvesFrom}</p>
                     </div>
                   )}
                 </div>
               </div>
 
               {/* Description */}
-              {card.description && (
+              {cardDetail.description && (
                 <div className="bg-blue-50 rounded-lg p-4 border-l-4 border-blue-500">
-                  <p className="text-sm text-gray-700 italic">{card.description}</p>
+                  <p className="text-sm text-gray-700 italic">{cardDetail.description}</p>
                 </div>
               )}
 
               {/* Ability */}
-              {card.ability && (
+              {cardDetail.ability && (
                 <div className="bg-purple-50 rounded-lg p-4 border-l-4 border-purple-500">
-                  <h3 className="font-bold text-lg text-purple-900 mb-2">{card.ability.name}</h3>
-                  <p className="text-sm text-gray-700">{card.ability.text}</p>
+                  <div className="flex items-start justify-between mb-2">
+                    <h3 className="font-bold text-lg text-purple-900">{cardDetail.ability.name}</h3>
+                    <span className="text-xs font-semibold text-purple-700 bg-purple-200 px-2 py-1 rounded">
+                      {cardDetail.ability.activationType === AbilityActivationType.PASSIVE && 'Passive'}
+                      {cardDetail.ability.activationType === AbilityActivationType.TRIGGERED && 'Triggered'}
+                      {cardDetail.ability.activationType === AbilityActivationType.ACTIVATED && 'Activated'}
+                    </span>
+                  </div>
+                  <p className="text-sm text-gray-700 mb-2">{cardDetail.ability.text}</p>
+                  {/* Show trigger event for TRIGGERED abilities */}
+                  {cardDetail.ability.activationType === AbilityActivationType.TRIGGERED && cardDetail.ability.triggerEvent && (
+                    <div className="mt-2 text-xs text-purple-700">
+                      <span className="font-semibold">Triggers:</span>{' '}
+                      <span className="italic">
+                        {cardDetail.ability.triggerEvent
+                          .split('_')
+                          .map(word => word.charAt(0) + word.slice(1).toLowerCase())
+                          .join(' ')}
+                      </span>
+                    </div>
+                  )}
+                  {/* Show usage limit for ACTIVATED abilities */}
+                  {cardDetail.ability.activationType === AbilityActivationType.ACTIVATED && cardDetail.ability.usageLimit && (
+                    <div className="mt-2 text-xs text-purple-700">
+                      <span className="font-semibold">Usage:</span>{' '}
+                      <span className="italic">
+                        {cardDetail.ability.usageLimit === UsageLimit.ONCE_PER_TURN && 'Once per turn'}
+                        {cardDetail.ability.usageLimit === UsageLimit.ONCE_PER_GAME && 'Once per game'}
+                        {cardDetail.ability.usageLimit === UsageLimit.UNLIMITED && 'Unlimited'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Pokemon Power */}
+              {pokemonPower && (
+                <div className="bg-yellow-50 rounded-lg p-4 border-l-4 border-yellow-500">
+                  {typeof pokemonPower === 'object' ? (
+                    <>
+                      <h3 className="font-bold text-lg text-yellow-900 mb-2">
+                        {pokemonPower.name || 'Pokemon Power'}
+                      </h3>
+                      <p className="text-sm text-gray-700">
+                        {pokemonPower.text || pokemonPower.description || ''}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <h3 className="font-bold text-lg text-yellow-900 mb-2">Pokemon Power</h3>
+                      <p className="text-sm text-gray-700">{pokemonPower}</p>
+                    </>
+                  )}
                 </div>
               )}
 
               {/* Attacks */}
-              {card.attacks && card.attacks.length > 0 && (
+              {cardDetail.attacks && cardDetail.attacks.length > 0 && (
                 <div className="bg-gray-50 rounded-lg p-4">
                   <h3 className="font-bold text-xl text-gray-900 mb-3">Attacks</h3>
                   <div className="space-y-3">
-                    {card.attacks.map((attack, index) => (
+                    {cardDetail.attacks.map((attack, index) => (
                       <div key={index} className="bg-white rounded-lg p-3 border-l-4 border-blue-500">
                         <div className="flex items-start justify-between mb-2">
                           <div className="flex-1">
@@ -257,36 +317,36 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
               )}
 
               {/* Weakness & Resistance */}
-              {(card.weakness || card.resistance || card.retreatCost !== undefined) && (
+              {(cardDetail.weakness || cardDetail.resistance || cardDetail.retreatCost !== undefined) && (
                 <div className="bg-gray-50 rounded-lg p-4">
                   <h3 className="font-bold text-lg text-gray-900 mb-3">Battle Info</h3>
                   <div className="grid grid-cols-3 gap-3">
-                    {card.weakness && (
+                    {cardDetail.weakness && (
                       <div className="bg-red-50 rounded-lg p-3 border border-red-200">
                         <p className="text-xs text-gray-600 mb-1">Weakness</p>
                         <div className="flex items-center gap-1">
-                          <span className={`px-2 py-1 rounded text-white text-xs font-semibold ${getPokemonTypeColor(card.weakness.type)}`}>
-                            {formatEnergyType(card.weakness.type)}
+                          <span className={`px-2 py-1 rounded text-white text-xs font-semibold ${getPokemonTypeColor(cardDetail.weakness.type)}`}>
+                            {formatEnergyType(cardDetail.weakness.type)}
                           </span>
-                          <span className="text-sm font-bold text-red-600">{card.weakness.modifier}</span>
+                          <span className="text-sm font-bold text-red-600">{cardDetail.weakness.modifier}</span>
                         </div>
                       </div>
                     )}
-                    {card.resistance && (
+                    {cardDetail.resistance && (
                       <div className="bg-blue-50 rounded-lg p-3 border border-blue-200">
                         <p className="text-xs text-gray-600 mb-1">Resistance</p>
                         <div className="flex items-center gap-1">
-                          <span className={`px-2 py-1 rounded text-white text-xs font-semibold ${getPokemonTypeColor(card.resistance.type)}`}>
-                            {formatEnergyType(card.resistance.type)}
+                          <span className={`px-2 py-1 rounded text-white text-xs font-semibold ${getPokemonTypeColor(cardDetail.resistance.type)}`}>
+                            {formatEnergyType(cardDetail.resistance.type)}
                           </span>
-                          <span className="text-sm font-bold text-blue-600">{card.resistance.modifier}</span>
+                          <span className="text-sm font-bold text-blue-600">{cardDetail.resistance.modifier}</span>
                         </div>
                       </div>
                     )}
-                    {card.retreatCost !== undefined && (
+                    {cardDetail.retreatCost !== undefined && (
                       <div className="bg-gray-100 rounded-lg p-3 border border-gray-300">
                         <p className="text-xs text-gray-600 mb-1">Retreat Cost</p>
-                        <p className="text-lg font-bold text-gray-700">{card.retreatCost}</p>
+                        <p className="text-lg font-bold text-gray-700">{cardDetail.retreatCost}</p>
                       </div>
                     )}
                   </div>
@@ -294,24 +354,24 @@ export const CardDetailModal: React.FC<CardDetailModalProps> = ({
               )}
 
               {/* Trainer/Energy specific info */}
-              {card.trainerType && (
+              {cardDetail.trainerType && (
                 <div className="bg-gray-50 rounded-lg p-4">
                   <p className="text-xs text-gray-500 mb-1">Trainer Type</p>
-                  <p className="font-semibold">{card.trainerType}</p>
+                  <p className="font-semibold">{cardDetail.trainerType}</p>
                 </div>
               )}
 
-              {card.energyType && (
+              {cardDetail.energyType && (
                 <div className="bg-gray-50 rounded-lg p-4">
                   <p className="text-xs text-gray-500 mb-1">Energy Type</p>
-                  <p className="font-semibold">{card.energyType}</p>
+                  <p className="font-semibold">{cardDetail.energyType}</p>
                 </div>
               )}
 
               {/* Artist */}
-              {card.artist && (
+              {cardDetail.artist && (
                 <div className="text-center text-xs text-gray-500 pt-2 border-t border-gray-200">
-                  <p>Illustrated by {card.artist}</p>
+                  <p>Illustrated by {cardDetail.artist}</p>
                 </div>
               )}
             </div>
