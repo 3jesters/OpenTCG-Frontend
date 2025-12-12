@@ -27,6 +27,7 @@ interface PlayerSideProps {
   onAction?: (actionType: string, actionData: ActionData) => void; // Handler for direct actions like ATTACK
   animatedHand?: string[]; // Optional animated hand for drawing animation
   isAnimatingHand?: boolean; // Whether hand is currently animating
+  onDiscardPileClick?: () => void; // Handler for clicking discard pile
   onDiscardPileDoubleClick?: () => void; // Handler for double clicking discard pile
   arePrizesInitialized?: boolean; // Whether prizes have been set/initialized
 }
@@ -51,6 +52,7 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
   onAction: _onAction,
   animatedHand,
   isAnimatingHand = false,
+  onDiscardPileClick,
   onDiscardPileDoubleClick,
   arePrizesInitialized = true,
 }) => {
@@ -92,8 +94,8 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
                   ? Math.min(activePokemon.currentHp, cardHp) 
                   : activePokemon.currentHp;
                 
-                // Log warning if HP mismatch detected
-                if (cardHp && cardHp !== activePokemon.maxHp) {
+                // Log warning if HP mismatch detected (only in development)
+                if (process.env.NODE_ENV === 'development' && cardHp && cardHp !== activePokemon.maxHp) {
                   console.warn(
                     `[PlayerSide] HP mismatch for ${activePokemon.cardId}: ` +
                     `Backend says ${activePokemon.maxHp} HP, but card data says ${cardHp} HP. ` +
@@ -201,8 +203,8 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
                   ? Math.min(pokemon.currentHp, cardHp) 
                   : pokemon.currentHp;
                 
-                // Log warning if HP mismatch detected
-                if (cardHp && cardHp !== pokemon.maxHp) {
+                // Log warning if HP mismatch detected (only in development)
+                if (process.env.NODE_ENV === 'development' && cardHp && cardHp !== pokemon.maxHp) {
                   console.warn(
                     `[PlayerSide] HP mismatch for bench ${pokemon.cardId}: ` +
                     `Backend says ${pokemon.maxHp} HP, but card data says ${cardHp} HP. ` +
@@ -319,6 +321,7 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
             discardCount={playerState.discardCount}
             topCard={topDiscardCard}
             isOpponent={false}
+            onClick={onDiscardPileClick}
             onDoubleClick={onDiscardPileDoubleClick}
           />
         </div>

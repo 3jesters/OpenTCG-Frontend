@@ -24,6 +24,7 @@ interface AttachedEnergiesSelectionModalProps {
   opponentCards?: Map<string, CardSummary>;
   onSelect: (energyCardId: string) => void;
   onClose?: () => void;
+  onCardDoubleClick?: (cardId: string) => void; // Handler for double-clicking cards to show details
   title?: string;
   description?: string;
   allowMultiple?: boolean;
@@ -42,6 +43,7 @@ export const AttachedEnergiesSelectionModal: React.FC<
   opponentCards,
   onSelect,
   onClose,
+  onCardDoubleClick,
   title = 'Select Energy Card',
   description = 'Choose an energy card to target',
   allowMultiple = false,
@@ -203,6 +205,7 @@ export const AttachedEnergiesSelectionModal: React.FC<
                         cardId={energy.cardId}
                         card={card}
                         isFaceDown={false}
+                        onDoubleClick={onCardDoubleClick ? () => onCardDoubleClick(energy.cardId) : undefined}
                       />
                     </div>
                     <div className="text-xs text-center text-gray-600">

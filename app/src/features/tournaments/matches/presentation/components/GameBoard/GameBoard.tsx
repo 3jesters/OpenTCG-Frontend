@@ -27,7 +27,10 @@ interface GameBoardProps {
   isAnimatingHand?: boolean; // Whether player hand is currently animating
   opponentAnimatedHand?: number[]; // Optional animated hand count for opponent (array of counts to animate)
   isAnimatingOpponentHand?: boolean; // Whether opponent hand is currently animating
+  onDiscardPileClick?: () => void; // Handler for clicking discard pile
   onDiscardPileDoubleClick?: () => void; // Handler for double clicking discard pile
+  onOpponentDiscardPileClick?: () => void; // Handler for clicking opponent discard pile
+  onOpponentDiscardPileDoubleClick?: () => void; // Handler for double clicking opponent discard pile
   matchState?: MatchState; // Current match state to determine if prizes are initialized
 }
 
@@ -53,7 +56,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   isAnimatingHand = false,
   opponentAnimatedHand,
   isAnimatingOpponentHand = false,
+  onDiscardPileClick,
   onDiscardPileDoubleClick,
+  onOpponentDiscardPileClick,
+  onOpponentDiscardPileDoubleClick,
   matchState,
 }) => {
   // Prizes are not initialized during DRAWING_CARDS state
@@ -65,6 +71,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
       <div className="flex-1 min-h-0 overflow-hidden">
         {opponentState && (
           <OpponentSide
+            onDiscardPileClick={onOpponentDiscardPileClick}
+            onDiscardPileDoubleClick={onOpponentDiscardPileDoubleClick}
             opponentState={opponentState}
             cards={opponentCards}
             onCardDoubleClick={onCardDoubleClick}
@@ -93,7 +101,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             onAction={onAction}
             animatedHand={animatedHand}
             isAnimatingHand={isAnimatingHand}
-            onDiscardPileDoubleClick={onDiscardPileDoubleClick}
+            onDiscardPileClick={onDiscardPileClick}
+          onDiscardPileDoubleClick={onDiscardPileDoubleClick}
             arePrizesInitialized={arePrizesInitialized}
           />
         )}

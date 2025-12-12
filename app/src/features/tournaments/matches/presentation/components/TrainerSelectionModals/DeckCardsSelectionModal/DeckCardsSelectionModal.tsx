@@ -23,6 +23,7 @@ interface DeckCardsSelectionModalProps {
   deckCards?: string[]; // Card IDs in deck (if available from API)
   onSelect: (cardId: string) => void;
   onClose?: () => void;
+  onCardDoubleClick?: (cardId: string) => void; // Handler for double-clicking cards to show details
   title?: string;
   description?: string;
   allowMultiple?: boolean;
@@ -42,6 +43,7 @@ export const DeckCardsSelectionModal: React.FC<
   deckCards = [],
   onSelect,
   onClose,
+  onCardDoubleClick,
   title = 'Select Card from Deck',
   description = 'Choose a card from your deck',
   allowMultiple = false,
@@ -231,6 +233,7 @@ export const DeckCardsSelectionModal: React.FC<
                             cardId={cardId}
                             card={card}
                             isFaceDown={false}
+                            onDoubleClick={onCardDoubleClick ? () => onCardDoubleClick(cardId) : undefined}
                           />
                         </div>
                         {card && (

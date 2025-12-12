@@ -112,8 +112,8 @@ export const PlayerArea: React.FC<PlayerAreaProps> = ({
             ? Math.min(activePokemon.currentHp, cardHp) 
             : activePokemon.currentHp;
           
-          // Log warning if HP mismatch detected
-          if (cardHp && cardHp !== activePokemon.maxHp) {
+          // Log warning if HP mismatch detected (only in development)
+          if (process.env.NODE_ENV === 'development' && cardHp && cardHp !== activePokemon.maxHp) {
             console.warn(
               `[PlayerArea] HP mismatch for active ${activePokemon.cardId}: ` +
               `Backend says ${activePokemon.maxHp} HP, but card data says ${cardHp} HP. ` +
@@ -168,8 +168,8 @@ export const PlayerArea: React.FC<PlayerAreaProps> = ({
                 ? Math.min(pokemon.currentHp, cardHp) 
                 : pokemon.currentHp;
               
-              // Log warning if HP mismatch detected
-              if (cardHp && cardHp !== pokemon.maxHp) {
+              // Log warning if HP mismatch detected (only in development)
+              if (process.env.NODE_ENV === 'development' && cardHp && cardHp !== pokemon.maxHp) {
                 console.warn(
                   `[PlayerArea] HP mismatch for bench ${pokemon.cardId}: ` +
                   `Backend says ${pokemon.maxHp} HP, but card data says ${cardHp} HP. ` +

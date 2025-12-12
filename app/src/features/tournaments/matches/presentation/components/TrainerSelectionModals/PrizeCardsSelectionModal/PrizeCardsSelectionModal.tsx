@@ -22,6 +22,7 @@ interface PrizeCardsSelectionModalProps {
   opponentCards?: Map<string, CardSummary>;
   onSelect: (prizeIndex: number) => void;
   onClose?: () => void;
+  onCardDoubleClick?: (cardId: string) => void; // Handler for double-clicking cards to show details
   title?: string;
   description?: string;
 }
@@ -37,6 +38,7 @@ export const PrizeCardsSelectionModal: React.FC<
   opponentCards: _opponentCards,
   onSelect,
   onClose,
+  onCardDoubleClick,
   title = 'Select Prize Card',
   description,
 }) => {

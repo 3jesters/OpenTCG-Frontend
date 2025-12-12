@@ -40,7 +40,10 @@ interface MatchStateRouterProps {
   onClearSelection?: () => void;
   isLoading?: boolean;
   onShowPrizeSelection?: () => void;
+  onDiscardPileClick?: () => void;
   onDiscardPileDoubleClick?: () => void;
+  onOpponentDiscardPileClick?: () => void;
+  onOpponentDiscardPileDoubleClick?: () => void;
 }
 
 export const MatchStateRouter: React.FC<MatchStateRouterProps> = ({
@@ -61,7 +64,10 @@ export const MatchStateRouter: React.FC<MatchStateRouterProps> = ({
   onClearSelection,
   isLoading,
   onShowPrizeSelection,
+  onDiscardPileClick,
   onDiscardPileDoubleClick,
+  onOpponentDiscardPileClick,
+  onOpponentDiscardPileDoubleClick,
 }) => {
   const commonProps = {
     matchState,
@@ -180,7 +186,10 @@ export const MatchStateRouter: React.FC<MatchStateRouterProps> = ({
           onClearSelection={onClearSelection}
           isLoading={isLoading}
           onShowPrizeSelection={onShowPrizeSelection}
+          onDiscardPileClick={onDiscardPileClick}
           onDiscardPileDoubleClick={onDiscardPileDoubleClick}
+          onOpponentDiscardPileClick={onOpponentDiscardPileClick}
+          onOpponentDiscardPileDoubleClick={onOpponentDiscardPileDoubleClick}
         />
       );
 

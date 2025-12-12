@@ -21,6 +21,8 @@ interface OpponentSideProps {
   animatedHand?: number[]; // Optional animated hand count for drawing animation (array of counts to animate)
   isAnimatingHand?: boolean; // Whether hand is currently animating
   arePrizesInitialized?: boolean; // Whether prizes have been set/initialized
+  onDiscardPileClick?: () => void; // Handler for clicking opponent discard pile
+  onDiscardPileDoubleClick?: () => void; // Handler for double clicking opponent discard pile
 }
 
 /**
@@ -38,6 +40,8 @@ export const OpponentSide: React.FC<OpponentSideProps> = ({
   animatedHand,
   isAnimatingHand = false,
   arePrizesInitialized = true,
+  onDiscardPileClick,
+  onDiscardPileDoubleClick,
 }) => {
   // Get top discard card if available
   // Note: We don't have access to the actual discard pile cards from opponentState
@@ -81,8 +85,8 @@ export const OpponentSide: React.FC<OpponentSideProps> = ({
                   ? Math.min(pokemon.currentHp, cardHp) 
                   : pokemon.currentHp;
                 
-                // Log warning if HP mismatch detected
-                if (cardHp && cardHp !== pokemon.maxHp) {
+                // Log warning if HP mismatch detected (only in development)
+                if (process.env.NODE_ENV === 'development' && cardHp && cardHp !== pokemon.maxHp) {
                   console.warn(
                     `[OpponentSide] HP mismatch for bench ${pokemon.cardId}: ` +
                     `Backend says ${pokemon.maxHp} HP, but card data says ${cardHp} HP. ` +
@@ -152,8 +156,8 @@ export const OpponentSide: React.FC<OpponentSideProps> = ({
                   ? Math.min(activePokemon.currentHp, cardHp) 
                   : activePokemon.currentHp;
                 
-                // Log warning if HP mismatch detected
-                if (cardHp && cardHp !== activePokemon.maxHp) {
+                // Log warning if HP mismatch detected (only in development)
+                if (process.env.NODE_ENV === 'development' && cardHp && cardHp !== activePokemon.maxHp) {
                   console.warn(
                     `[OpponentSide] HP mismatch for ${activePokemon.cardId}: ` +
                     `Backend says ${activePokemon.maxHp} HP, but card data says ${cardHp} HP. ` +
@@ -217,6 +221,8 @@ export const OpponentSide: React.FC<OpponentSideProps> = ({
             discardCount={opponentState.discardCount}
             topCard={topDiscardCard}
             isOpponent={true}
+            onClick={onDiscardPileClick}
+            onDoubleClick={onDiscardPileDoubleClick}
           />
         </div>
       </div>

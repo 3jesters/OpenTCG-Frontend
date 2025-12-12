@@ -34,6 +34,7 @@ interface AbilitySelectionRouterProps {
   opponentCards?: Map<string, CardDetail>;
   onComplete: (actionData: ActionData) => void;
   onClose: () => void;
+  onCardDoubleClick?: (cardId: string) => void; // Handler for double-clicking cards to show details
 }
 
 export const AbilitySelectionRouter: React.FC<AbilitySelectionRouterProps> = ({
@@ -46,6 +47,7 @@ export const AbilitySelectionRouter: React.FC<AbilitySelectionRouterProps> = ({
   opponentCards,
   onComplete,
   onClose,
+  onCardDoubleClick,
 }) => {
   const { currentPlayerIdentifier } = useMatchContext();
   const [currentSelectionIndex, setCurrentSelectionIndex] = useState(0);
@@ -267,6 +269,7 @@ export const AbilitySelectionRouter: React.FC<AbilitySelectionRouterProps> = ({
             }
           }}
           onClose={onClose}
+          onCardDoubleClick={onCardDoubleClick}
         />
       );
 
@@ -288,6 +291,7 @@ export const AbilitySelectionRouter: React.FC<AbilitySelectionRouterProps> = ({
             }
           }}
           onClose={onClose}
+          onCardDoubleClick={onCardDoubleClick}
         />
       );
 
@@ -321,6 +325,7 @@ export const AbilitySelectionRouter: React.FC<AbilitySelectionRouterProps> = ({
             }
           }}
           onClose={onClose}
+          onCardDoubleClick={onCardDoubleClick}
         />
       );
 
@@ -350,6 +355,7 @@ export const AbilitySelectionRouter: React.FC<AbilitySelectionRouterProps> = ({
             }
           }}
           onClose={onClose}
+          onCardDoubleClick={onCardDoubleClick}
         />
       );
 
@@ -364,6 +370,7 @@ export const AbilitySelectionRouter: React.FC<AbilitySelectionRouterProps> = ({
           opponentCards={opponentCards}
           targetPlayer={targetPlayerForSelection}
           title="Select cards from hand"
+          onCardDoubleClick={onCardDoubleClick}
           description={
             currentSelection.effectType === AbilityEffectType.DISCARD_FROM_HAND
               ? 'Select cards to discard'

@@ -40,6 +40,7 @@ interface TrainerSelectionRouterProps {
   onComplete: (actionData: ActionData) => void;
   onClose: () => void;
   onCoinFlip?: () => void;
+  onCardDoubleClick?: (cardId: string) => void; // Handler for double-clicking cards to show details
 }
 
 export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
@@ -53,6 +54,7 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
   onComplete,
   onClose,
   onCoinFlip,
+  onCardDoubleClick,
 }) => {
   const { currentPlayerIdentifier } = useMatchContext();
   const [currentStep, setCurrentStep] = useState<'coinFlip' | 'playerSelection' | 'cardSelection' | 'complete'>('cardSelection');
@@ -65,7 +67,10 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
   });
 
   // Get selection requirements
-  const requirements = trainerCard.trainerEffects && currentPlayerIdentifier
+  const requirements = trainerCard.trainerEffects && 
+    Array.isArray(trainerCard.trainerEffects) && 
+    trainerCard.trainerEffects.length > 0 &&
+    currentPlayerIdentifier
     ? getTrainerSelectionRequirements(
         trainerCard.trainerEffects,
         currentPlayerIdentifier
@@ -83,6 +88,26 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
       setCollectedData({ cardId: trainerCard.cardId });
     }
   }, [isOpen, trainerCard.cardId]);
+
+  // If no requirements (no effects or empty array) OR no selections needed, submit immediately
+  useEffect(() => {
+    const shouldAutoSubmit = isOpen && currentPlayerIdentifier && (
+      !requirements || 
+      (requirements && requirements.selections.length === 0)
+    );
+    if (shouldAutoSubmit) {
+      // No selections needed - submit immediately
+      const actionData: ActionData = {
+        cardId: trainerCard.cardId,
+      };
+      // Add instanceId to ensure only one instance is played
+      if (trainerCard.instanceId) {
+        actionData.instanceId = trainerCard.instanceId;
+      }
+      onComplete(actionData);
+      onClose();
+    }
+  }, [isOpen, requirements, currentPlayerIdentifier, trainerCard.cardId, trainerCard.instanceId, onComplete, onClose]);
 
   // Check if coin flip is needed
   useEffect(() => {
@@ -342,6 +367,12 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
     }
   };
 
+  // If no selections needed, this should have been handled by auto-submit useEffect
+  // But as a safety check, return null if selections array is empty
+  if (requirements.selections.length === 0) {
+    return null;
+  }
+
   const currentSelection = requirements.selections[currentSelectionIndex];
   // Prioritize the selection's targetPlayer (from effect) over the selectedTargetPlayer
   // This ensures we use the correct player based on the effect's target
@@ -426,6 +457,7 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
       onClose: onClose, // Always allow cancel via X button
       allowMultiple: currentSelection.count > 1,
       maxSelections: currentSelection.count,
+      onCardDoubleClick,
     };
 
     switch (currentSelection.type) {

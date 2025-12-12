@@ -22,6 +22,7 @@ interface HandCardsSelectionModalProps {
   opponentCards?: Map<string, CardSummary>;
   onSelect: (cardId: string) => void;
   onClose?: () => void;
+  onCardDoubleClick?: (cardId: string) => void; // Handler for double-clicking cards to show details
   title?: string;
   description?: string;
   allowMultiple?: boolean;
@@ -41,6 +42,7 @@ export const HandCardsSelectionModal: React.FC<
   opponentCards,
   onSelect,
   onClose,
+  onCardDoubleClick,
   title = 'Select Card from Hand',
   description = 'Choose a card from hand',
   allowMultiple = false,
@@ -314,6 +316,7 @@ export const HandCardsSelectionModal: React.FC<
                             cardId={cardId}
                             card={card}
                             isFaceDown={false}
+                            onDoubleClick={onCardDoubleClick ? () => onCardDoubleClick(cardId) : undefined}
                           />
                         </div>
                         {card && (

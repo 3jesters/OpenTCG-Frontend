@@ -23,6 +23,7 @@ interface BenchPokemonSelectionModalProps {
   opponentCards?: Map<string, CardSummary>;
   onSelect: (pokemon: { instanceId: string; position: PokemonPosition } | Array<{ instanceId: string; position: PokemonPosition }>) => void;
   onClose?: () => void;
+  onCardDoubleClick?: (cardId: string) => void; // Handler for double-clicking cards to show details
   title?: string;
   description?: string;
   allowMultiple?: boolean;
@@ -41,6 +42,7 @@ export const BenchPokemonSelectionModal: React.FC<
   opponentCards,
   onSelect,
   onClose,
+  onCardDoubleClick,
   title = 'Select Pokemon',
   description = 'Choose a Pokemon to target',
   allowMultiple = false,
@@ -217,6 +219,7 @@ export const BenchPokemonSelectionModal: React.FC<
                         cardId={pokemon.cardId}
                         card={card}
                         isFaceDown={false}
+                        onDoubleClick={onCardDoubleClick ? () => onCardDoubleClick(pokemon.cardId) : undefined}
                       />
                     </div>
                     <div className="text-center w-full">

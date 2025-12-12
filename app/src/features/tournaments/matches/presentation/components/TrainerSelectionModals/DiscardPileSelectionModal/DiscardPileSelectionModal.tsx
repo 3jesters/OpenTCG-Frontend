@@ -23,6 +23,7 @@ interface DiscardPileSelectionModalProps {
   discardPileCards?: string[]; // Card IDs in discard pile (if available from API)
   onSelect: (cardId: string | string[]) => void; // Accept single cardId or array for multiple selections
   onClose?: () => void;
+  onCardDoubleClick?: (cardId: string) => void; // Handler for double-clicking a card to show details
   title?: string;
   description?: string;
   allowMultiple?: boolean;
@@ -42,6 +43,7 @@ export const DiscardPileSelectionModal: React.FC<
   discardPileCards = [],
   onSelect,
   onClose,
+  onCardDoubleClick,
   title = 'Select Card from Discard Pile',
   description = 'Choose a card from the discard pile',
   allowMultiple = false,
@@ -63,8 +65,12 @@ export const DiscardPileSelectionModal: React.FC<
 
   // If discardPileCards is provided, use it; otherwise show message that cards aren't available
   const availableCards = useMemo(() => {
-    return discardPileCards.length > 0 ? discardPileCards : [];
-  }, [discardPileCards]);
+    if (process.env.NODE_ENV === 'development') {
+      // eslint-disable-next-line no-console
+      console.log('[DiscardPileSelectionModal] discardPileCards:', discardPileCards, 'discardCount:', discardCount);
+    }
+    return discardPileCards && discardPileCards.length > 0 ? discardPileCards : [];
+  }, [discardPileCards, discardCount]);
 
   // Filter cards by cardType if specified
   // Return array of { cardId, index } pairs to track individual instances
@@ -214,7 +220,19 @@ export const DiscardPileSelectionModal: React.FC<
               <>
                 <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mb-6">
                   {filteredCardsWithIndices.map(({ cardId, index }) => {
-                    const card = cardsToUse?.get(cardId);
+                    // Try to get card from cardsToUse first, then fallback to both maps
+                    let card = cardsToUse?.get(cardId);
+                    if (!card) {
+                      // Fallback: try both playerCards and opponentCards
+                      card = playerCards?.get(cardId) || opponentCards?.get(cardId);
+                      if (process.env.NODE_ENV === 'development' && !card) {
+                        // eslint-disable-next-line no-console
+                        console.warn('[DiscardPileSelectionModal] Card not found in any map:', cardId, {
+                          playerCardsKeys: Array.from(playerCards?.keys() || []).slice(0, 5),
+                          opponentCardsKeys: Array.from(opponentCards?.keys() || []).slice(0, 5),
+                        });
+                      }
+                    }
                     const selected = selectedIndices.has(index);
 
                     return (
@@ -240,6 +258,7 @@ export const DiscardPileSelectionModal: React.FC<
                             cardId={cardId}
                             card={card}
                             isFaceDown={false}
+                            onDoubleClick={onCardDoubleClick ? () => onCardDoubleClick(cardId) : undefined}
                           />
                         </div>
                         {card && (

@@ -38,6 +38,7 @@ interface ActionPanelProps {
   isLoading?: boolean;
   onShowPrizeSelection?: () => void; // Callback to show prize selection modal
   coinFlipState?: CoinFlipState | null; // Coin flip state for trainer cards
+  onCardDoubleClick?: (cardId: string) => void; // Handler for double-clicking cards to show details
 }
 
 /**
@@ -161,6 +162,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
   isLoading = false,
   onShowPrizeSelection,
   coinFlipState,
+  onCardDoubleClick,
 }) => {
   // Check if active Pokemon is selected (instance key starts with "active-")
   const isActivePokemonSelected = selectedCardInstance?.startsWith('active-') || false;
@@ -178,6 +180,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
   const [selectedAttackIndex, setSelectedAttackIndex] = useState<number | null>(null);
   const [showTrainerSelection, setShowTrainerSelection] = useState(false);
   const [selectedTrainerCard, setSelectedTrainerCard] = useState<CardDetail | null>(null);
+  const [selectedTrainerInstanceId, setSelectedTrainerInstanceId] = useState<string | undefined>(undefined);
   const [showAbilitySelection, setShowAbilitySelection] = useState(false);
   const [selectedPokemonCard, setSelectedPokemonCard] = useState<CardDetail | null>(null);
   const [selectedPokemonPosition, setSelectedPokemonPosition] = useState<PokemonPosition | null>(null);
@@ -381,18 +384,55 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
         return;
 
       case PlayerActionType.PLAY_TRAINER:
+        if (!selectedCardId) {
+          setErrorMessage('Please select a trainer card to play.');
+          clearError();
+          return;
+        }
         actionData.cardId = selectedCardId;
         // Get trainer card details
-        if (selectedCardId && playerCards) {
+        if (playerCards) {
           const card = playerCards.get(selectedCardId);
-          // Check if card has trainerEffects (is CardDetail with trainer data)
-          if (card && 'trainerEffects' in card && card.trainerEffects) {
-            setSelectedTrainerCard(card as CardDetail);
-            setShowTrainerSelection(true);
+          
+          if (!card) {
+            if (process.env.NODE_ENV === 'development') {
+              // eslint-disable-next-line no-console
+              console.error('[ActionPanel] PLAY_TRAINER - Card not found in playerCards map:', selectedCardId);
+              // eslint-disable-next-line no-console
+              console.log('[ActionPanel] PLAY_TRAINER - Available cardIds:', Array.from(playerCards.keys()));
+            }
+            setErrorMessage(`Card ${selectedCardId} not found. Please try selecting the card again.`);
+            clearError();
             return;
           }
+          
+          // Type guard to check if card is CardDetail with trainerEffects
+          const isCardDetail = (c: CardSummary | undefined): c is CardDetail => {
+            return c !== undefined && 'trainerEffects' in c;
+          };
+          
+          if (isCardDetail(card)) {
+            // Check that trainerEffects array has at least one effect
+            const hasValidEffects = card.trainerEffects && Array.isArray(card.trainerEffects) && card.trainerEffects.length > 0;
+            if (hasValidEffects) {
+              // Use instanceId from the card object to ensure only one instance is played
+              setSelectedTrainerCard(card);
+              setSelectedTrainerInstanceId(card.instanceId); // Store instanceId from card object
+              setShowTrainerSelection(true);
+              return;
+            } else if (process.env.NODE_ENV === 'development') {
+              // eslint-disable-next-line no-console
+              console.warn('[ActionPanel] PLAY_TRAINER - Card has no trainerEffects or empty array:', card);
+            }
+          } else if (process.env.NODE_ENV === 'development') {
+            // eslint-disable-next-line no-console
+            console.warn('[ActionPanel] PLAY_TRAINER - Card is not CardDetail (no trainerEffects property):', card);
+          }
+        } else if (process.env.NODE_ENV === 'development') {
+          // eslint-disable-next-line no-console
+          console.error('[ActionPanel] PLAY_TRAINER - playerCards is null/undefined');
         }
-        // Fallback to old behavior if no trainerEffects
+        // Fallback to old behavior if no trainerEffects or empty array
         setPendingAction({ type: actionType, data: actionData });
         setShowTargetPlayerModal(true);
         return;
@@ -1024,9 +1064,17 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
           opponentCards={opponentCards as Map<string, CardDetail> | undefined}
           coinFlipState={coinFlipState}
           onComplete={(actionData) => {
+            // Add instanceId to actionData to ensure only one instance is played
+            // Use instanceId from selectedTrainerCard if available, otherwise use stored instanceId
+            if (selectedTrainerCard.instanceId) {
+              actionData.instanceId = selectedTrainerCard.instanceId;
+            } else if (selectedTrainerInstanceId) {
+              actionData.instanceId = selectedTrainerInstanceId;
+            }
             onAction(PlayerActionType.PLAY_TRAINER, actionData);
             setShowTrainerSelection(false);
             setSelectedTrainerCard(null);
+            setSelectedTrainerInstanceId(undefined);
             if (onClearSelection) {
               onClearSelection();
             }
@@ -1034,11 +1082,13 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
           onClose={() => {
             setShowTrainerSelection(false);
             setSelectedTrainerCard(null);
+            setSelectedTrainerInstanceId(undefined);
           }}
           onCoinFlip={() => {
             // Coin flip will be handled by MatchPage
             // This is a placeholder - actual coin flip should trigger GENERATE_COIN_FLIP action
           }}
+          onCardDoubleClick={onCardDoubleClick}
         />
       )}
 
@@ -1066,6 +1116,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
             setSelectedPokemonCard(null);
             setSelectedPokemonPosition(null);
           }}
+          onCardDoubleClick={onCardDoubleClick}
         />
       )}
     </>

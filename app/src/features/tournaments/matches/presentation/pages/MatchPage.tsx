@@ -51,6 +51,7 @@ export const MatchPage: React.FC = () => {
   const [showCoinFlipModal, setShowCoinFlipModal] = useState(false);
   const [showCoinTossResultModal, setShowCoinTossResultModal] = useState(false);
   const [showDiscardPileModal, setShowDiscardPileModal] = useState(false);
+  const [discardPileModalTarget, setDiscardPileModalTarget] = useState<'PLAYER' | 'OPPONENT'>('PLAYER');
   const previousCoinTossResultRef = useRef<PlayerIdentifier | null | undefined>(undefined);
   const previousCurrentPlayerRef = useRef<PlayerIdentifier | null | undefined>(undefined);
   const hasInitializedRefsRef = useRef<boolean>(false);
@@ -779,7 +780,22 @@ export const MatchPage: React.FC = () => {
           onClearSelection={handleClearSelection}
           isLoading={isExecuting}
           onShowPrizeSelection={handleShowPrizeSelection}
-          onDiscardPileDoubleClick={() => setShowDiscardPileModal(true)}
+          onDiscardPileClick={() => {
+            setDiscardPileModalTarget('PLAYER');
+            setShowDiscardPileModal(true);
+          }}
+          onDiscardPileDoubleClick={() => {
+            setDiscardPileModalTarget('PLAYER');
+            setShowDiscardPileModal(true);
+          }}
+          onOpponentDiscardPileClick={() => {
+            setDiscardPileModalTarget('OPPONENT');
+            setShowDiscardPileModal(true);
+          }}
+          onOpponentDiscardPileDoubleClick={() => {
+            setDiscardPileModalTarget('OPPONENT');
+            setShowDiscardPileModal(true);
+          }}
         />
       </div>
 
@@ -829,22 +845,43 @@ export const MatchPage: React.FC = () => {
       )}
 
       {/* Discard Pile Modal */}
-      {currentMatchState && myPlayerIdentifier && (
-        <DiscardPileSelectionModal
-          isOpen={showDiscardPileModal}
-          targetPlayer={myPlayerIdentifier}
-          playerState={currentMatchState.playerState}
-          opponentState={currentMatchState.opponentState}
-          playerCards={playerDeck.cards}
-          opponentCards={opponentDeck.cards}
-          discardPileCards={currentMatchState.playerState.discardPile || []}
-          onSelect={() => {}} // No-op for viewing
-          onClose={() => setShowDiscardPileModal(false)}
-          title="Discard Pile"
-          description="View all cards in your discard pile"
-          allowMultiple={false}
-        />
-      )}
+      {currentMatchState && myPlayerIdentifier && (() => {
+        const playerDiscardPile = currentMatchState.playerState.discardPile || [];
+        const opponentDiscardPile = currentMatchState.opponentState.discardPile || [];
+        const discardPileCards = discardPileModalTarget === 'PLAYER' ? playerDiscardPile : opponentDiscardPile;
+        
+        if (process.env.NODE_ENV === 'development') {
+          // eslint-disable-next-line no-console
+          console.log('[MatchPage] Discard pile modal data:', {
+            target: discardPileModalTarget,
+            playerDiscardPile,
+            opponentDiscardPile,
+            selectedDiscardPile: discardPileCards,
+            playerDiscardCount: currentMatchState.playerState.discardCount,
+            opponentDiscardCount: currentMatchState.opponentState.discardCount,
+          });
+        }
+        
+        return (
+          <DiscardPileSelectionModal
+            isOpen={showDiscardPileModal}
+            targetPlayer={discardPileModalTarget === 'PLAYER' ? myPlayerIdentifier : (myPlayerIdentifier === PlayerIdentifier.PLAYER1 ? PlayerIdentifier.PLAYER2 : PlayerIdentifier.PLAYER1)}
+            playerState={currentMatchState.playerState}
+            opponentState={currentMatchState.opponentState}
+            playerCards={playerDeck.cards}
+            opponentCards={opponentDeck.cards}
+            discardPileCards={discardPileCards}
+            onSelect={() => {}} // No-op for viewing
+            onClose={() => setShowDiscardPileModal(false)}
+            onCardDoubleClick={handleCardDoubleClick}
+            title={discardPileModalTarget === 'PLAYER' ? 'Discard Pile' : "Opponent's Discard Pile"}
+            description={discardPileModalTarget === 'PLAYER' 
+              ? 'View all cards in your discard pile'
+              : "View all cards in opponent's discard pile"}
+            allowMultiple={false}
+          />
+        );
+      })()}
       </div>
     </MatchProvider>
   );

@@ -26,7 +26,10 @@ interface PlayerTurnStateProps {
   onClearSelection?: () => void;
   isLoading?: boolean;
   onShowPrizeSelection?: () => void;
+  onDiscardPileClick?: () => void;
   onDiscardPileDoubleClick?: () => void;
+  onOpponentDiscardPileClick?: () => void;
+  onOpponentDiscardPileDoubleClick?: () => void;
 }
 
 export const PlayerTurnState: React.FC<PlayerTurnStateProps> = ({
@@ -45,7 +48,10 @@ export const PlayerTurnState: React.FC<PlayerTurnStateProps> = ({
   onClearSelection,
   isLoading,
   onShowPrizeSelection,
+  onDiscardPileClick,
   onDiscardPileDoubleClick,
+  onOpponentDiscardPileClick,
+  onOpponentDiscardPileDoubleClick,
 }) => {
   return (
     <div className="flex flex-col h-full">
@@ -63,7 +69,10 @@ export const PlayerTurnState: React.FC<PlayerTurnStateProps> = ({
           onCardDoubleClick={onCardDoubleClick}
           onTargetClick={onTargetClick}
           onAction={onAction}
+          onDiscardPileClick={onDiscardPileClick}
           onDiscardPileDoubleClick={onDiscardPileDoubleClick}
+          onOpponentDiscardPileClick={onOpponentDiscardPileClick}
+          onOpponentDiscardPileDoubleClick={onOpponentDiscardPileDoubleClick}
         />
       </div>
 
@@ -85,6 +94,7 @@ export const PlayerTurnState: React.FC<PlayerTurnStateProps> = ({
             isLoading={isLoading}
             onShowPrizeSelection={onShowPrizeSelection}
             coinFlipState={matchState.coinFlipState}
+            onCardDoubleClick={onCardDoubleClick}
           />
         </div>
       )}
