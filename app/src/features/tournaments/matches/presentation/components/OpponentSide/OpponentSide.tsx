@@ -54,21 +54,26 @@ export const OpponentSide: React.FC<OpponentSideProps> = ({
       <div className="flex-1 flex gap-4">
         {/* Left side - Cards and Pokemon */}
         <div className="flex-1 flex flex-col gap-4">
-          {/* Hand (face down) */}
-          <div className="flex-shrink-0">
+          {/* Hand (face down) - Flexible height with max constraint */}
+          <div className="flex-1 min-h-0 max-h-[200px] overflow-visible">
             <div className="text-xs text-gray-600 mb-1 font-semibold">
               Opponent Hand ({isAnimatingHand && animatedHand ? animatedHand.length : opponentState.handCount})
             </div>
             <Hand
-              cardIds={opponentState.revealedHand || []}
+              cardIds={
+                // Use revealedHand if available (during INITIAL_SETUP), otherwise create placeholders based on handCount
+                opponentState.revealedHand && opponentState.revealedHand.length > 0
+                  ? opponentState.revealedHand
+                  : Array.from({ length: opponentState.handCount }, (_, i) => `opponent-hand-${i}`)
+              }
               cards={cards}
               isOpponent={true}
               onCardDoubleClick={onCardDoubleClick}
             />
           </div>
 
-          {/* Bench Pokemon */}
-          <div className="flex-shrink-0">
+          {/* Bench Pokemon - Fixed height to align with player */}
+          <div className="flex-shrink-0 h-[140px] flex flex-col justify-start">
             <div className="text-xs text-gray-600 mb-1 font-semibold">
               Opponent Bench ({opponentState.bench?.length || 0}/5)
             </div>
@@ -140,12 +145,13 @@ export const OpponentSide: React.FC<OpponentSideProps> = ({
             </div>
           </div>
 
-          {/* Active Pokemon */}
-          <div className="flex-shrink-0">
-            <div className="text-xs text-gray-600 mb-1 font-semibold">
-              Opponent Active
-            </div>
-            <div className="flex justify-center">
+          {/* Active Pokemon - Fixed height to align with player */}
+          <div className="flex-shrink-0 h-[140px] flex items-start justify-center">
+            <div className="flex flex-col items-center">
+              <div className="text-xs text-gray-600 mb-1 font-semibold">
+                Opponent Active
+              </div>
+              <div className="flex justify-center">
               {opponentState.activePokemon ? (() => {
                 const activePokemon = opponentState.activePokemon;
                 const card = cards?.get(activePokemon.cardId);
@@ -202,6 +208,7 @@ export const OpponentSide: React.FC<OpponentSideProps> = ({
                   size="medium"
                 />
               )}
+              </div>
             </div>
           </div>
         </div>

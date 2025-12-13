@@ -25,8 +25,10 @@ import { CardDetailModal } from '../components/CardDetailModal';
 import { MessageQueue } from '../components/MessageQueue';
 import { PrizeSelectionModal } from '../components/PrizeSelectionModal';
 import { DiscardPileSelectionModal } from '../components/TrainerSelectionModals/DiscardPileSelectionModal';
+import { ActivePokemonSelectionModal } from '../components/ActivePokemonSelectionModal';
 import { useAuth } from '../../../../auth/application/hooks';
 import { MatchProvider } from '../../application/state/MatchContext';
+import { buildSetActivePokemonAction } from '../../application/utils/gameplayActions';
 
 export const MatchPage: React.FC = () => {
   const { matchId } = useParams<{ matchId: string }>();
@@ -52,6 +54,7 @@ export const MatchPage: React.FC = () => {
   const [showCoinTossResultModal, setShowCoinTossResultModal] = useState(false);
   const [showDiscardPileModal, setShowDiscardPileModal] = useState(false);
   const [discardPileModalTarget, setDiscardPileModalTarget] = useState<'PLAYER' | 'OPPONENT'>('PLAYER');
+  const [showActivePokemonSelection, setShowActivePokemonSelection] = useState(false);
   const previousCoinTossResultRef = useRef<PlayerIdentifier | null | undefined>(undefined);
   const previousCurrentPlayerRef = useRef<PlayerIdentifier | null | undefined>(undefined);
   const hasInitializedRefsRef = useRef<boolean>(false);
@@ -444,17 +447,34 @@ export const MatchPage: React.FC = () => {
 
       try {
         // Draw the selected prize card (prizeIndex is 0-based)
-        await execute(matchId, playerId, PlayerActionType.DRAW_PRIZE, {
+        // IMPORTANT: Check the response phase after prize selection
+        const response = await execute(matchId, playerId, PlayerActionType.DRAW_PRIZE, {
           prizeIndex,
         });
-        // Close modal immediately on success
+        
+        // Close prize selection modal immediately on success
         setShowPrizeSelection(false);
         messageStore.addMessage(MessageType.SUCCESS, `Prize ${prizeIndex + 1} drawn to hand`, {
           title: 'Prize Drawn',
         });
-        // After prize is drawn, the backend should transition to SELECT_ACTIVE_POKEMON state
-        // if the player has no active Pokemon and has bench Pokemon
-        // The MatchStateRouter will handle displaying the selection UI
+        
+        // CRITICAL: Check phase AFTER prize selection
+        // The modal should ONLY open if phase is SELECT_ACTIVE_POKEMON
+        if (response.phase === TurnPhase.SELECT_ACTIVE_POKEMON) {
+          const requiresSelection = response.requiresActivePokemonSelection === true;
+          const playersRequiringSelection = response.playersRequiringActiveSelection || [];
+          const benchPokemon = response.playerState.bench || [];
+          
+          // Open modal if current player needs to select and has bench Pokemon
+          if (requiresSelection && benchPokemon.length > 0) {
+            setShowActivePokemonSelection(true);
+          } else if (playersRequiringSelection.length > 0) {
+            // Opponent needs to select - show waiting state
+            setShowActivePokemonSelection(true);
+          }
+        }
+        // If phase is not SELECT_ACTIVE_POKEMON, opponent has no bench Pokemon or match ended
+        // No modal needed
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : 'Failed to select prize';
         setErrorMessage(errorMessage);
@@ -474,30 +494,126 @@ export const MatchPage: React.FC = () => {
     }
   }, [currentMatchState]);
 
-  // Detect coin flip requirement and auto-open modal
+  // Handle active Pokemon selection
+  const handleActivePokemonSelection = useCallback(
+    async (cardId: string) => {
+      if (!matchId || !playerId) return;
+
+      try {
+        const actionData = buildSetActivePokemonAction(cardId);
+        await execute(matchId, playerId, PlayerActionType.SET_ACTIVE_POKEMON, actionData);
+        // Don't close modal immediately - wait for state update to check if phase changed
+        messageStore.addMessage(MessageType.SUCCESS, 'Active Pokemon selected', {
+          title: 'Pokemon Selected',
+        });
+      } catch (err) {
+        const errorMessage = err instanceof Error ? err.message : 'Failed to select active Pokemon';
+        setErrorMessage(errorMessage);
+        messageStore.addMessage(MessageType.ERROR, errorMessage, {
+          title: 'Selection Error',
+        });
+        // Keep modal open on error so user can retry
+      }
+    },
+    [matchId, playerId, execute]
+  );
+
+  // Handle active Pokemon selection modal state
+  // NOTE: For attacker - modal opens AFTER prize selection (handled in handlePrizeSelection)
+  // NOTE: For opponent - modal opens when polling detects SELECT_ACTIVE_POKEMON phase
+  // This effect handles:
+  // 1. Opening modal for opponent when they poll and see SELECT_ACTIVE_POKEMON phase
+  // 2. Closing modal when phase changes away from SELECT_ACTIVE_POKEMON
+  // 3. Updating waiting state when opponent needs to select
   useEffect(() => {
-    if (!currentMatchState) return undefined;
+    if (!currentMatchState || !myPlayerIdentifier) return undefined;
+
+    const phase = currentMatchState.phase;
+    const requiresSelection = currentMatchState.requiresActivePokemonSelection === true;
+    const playersRequiringSelection = currentMatchState.playersRequiringActiveSelection || [];
+    const benchPokemon = currentMatchState.playerState.bench || [];
+
+    // Close modal when phase changes away from SELECT_ACTIVE_POKEMON
+    if (phase !== TurnPhase.SELECT_ACTIVE_POKEMON) {
+      setShowActivePokemonSelection(false);
+      return undefined;
+    }
+
+    // If we're in SELECT_ACTIVE_POKEMON phase:
+    if (phase === TurnPhase.SELECT_ACTIVE_POKEMON) {
+      // Close if all players have selected
+      if (playersRequiringSelection.length === 0) {
+        setShowActivePokemonSelection(false);
+        return undefined;
+      }
+
+      // Open modal if:
+      // 1. Current player needs to select and has bench Pokemon
+      // 2. Opponent needs to select (show waiting state)
+      // This handles the opponent's polling case (they didn't trigger prize selection)
+      if (requiresSelection && benchPokemon.length > 0) {
+        // Current player needs to select
+        setShowActivePokemonSelection(true);
+      } else if (playersRequiringSelection.length > 0) {
+        // Opponent needs to select - show waiting state
+        setShowActivePokemonSelection(true);
+      }
+    }
+
+    return undefined;
+  }, [currentMatchState, myPlayerIdentifier]);
+
+  // Detect coin flip requirement and auto-open modal
+  // Also handles sleep wake-up at turn start and confusion checks
+  useEffect(() => {
+    if (!currentMatchState || !myPlayerIdentifier) return undefined;
 
     const coinFlipState = currentMatchState.coinFlipState;
+    const activePokemon = currentMatchState.playerState.activePokemon;
+    const phase = currentMatchState.phase;
+    const isMyTurn = currentMatchState.currentPlayer === myPlayerIdentifier;
+
+    // Check for sleep wake-up requirement at turn start
+    const hasSleepCoinFlipState = coinFlipState !== null && 
+                                  coinFlipState !== undefined &&
+                                  coinFlipState.context === 'STATUS_CHECK' && 
+                                  coinFlipState.statusEffect === 'ASLEEP' &&
+                                  coinFlipState.status === 'READY_TO_FLIP' &&
+                                  coinFlipState.results.length === 0;
+    
+    const needsSleepWakeUp =
+      isMyTurn &&
+      phase === TurnPhase.DRAW &&
+      activePokemon?.statusEffect === 'ASLEEP' &&
+      (coinFlipState === null || coinFlipState === undefined || hasSleepCoinFlipState);
+
+    // Check for general coin flip requirement
     const needsCoinFlip =
       coinFlipState !== null &&
       coinFlipState !== undefined &&
-      (coinFlipState.status === 'READY_TO_FLIP' || coinFlipState.status === 'FLIP_RESULT') &&
+      coinFlipState.status === 'READY_TO_FLIP' &&
+      coinFlipState.results.length === 0 &&
       currentMatchState.availableActions.includes('GENERATE_COIN_FLIP');
 
-    if (needsCoinFlip) {
+    if (needsSleepWakeUp || needsCoinFlip) {
       setShowCoinFlipModal(true);
       return undefined;
     } else if (coinFlipState === null || (coinFlipState !== undefined && coinFlipState.status === 'COMPLETED')) {
       // Close modal when coin flip is completed, but wait a bit to show results
+      // For STATUS_CHECK, wait longer to show result message
+      const waitTime = coinFlipState?.context === 'STATUS_CHECK' ? 3000 : 2000;
       const timer = setTimeout(() => {
         setShowCoinFlipModal(false);
-      }, 2000); // Show results for 2 seconds before closing
+      }, waitTime);
       return () => clearTimeout(timer);
+    } else if (coinFlipState && coinFlipState.results.length > 0) {
+      // Results are available, keep modal open to show them
+      setShowCoinFlipModal(true);
+      return undefined;
     }
 
     return undefined;
-  }, [currentMatchState]);
+  }, [currentMatchState, myPlayerIdentifier]);
 
   // Detect coin toss result (for initial setup coin toss)
   // Coin toss happens automatically when the first player confirms during FIRST_PLAYER_SELECTION
@@ -825,8 +941,21 @@ export const MatchPage: React.FC = () => {
           isOpen={showCoinFlipModal}
           coinFlipState={currentMatchState.coinFlipState || null}
           onFlip={handleCoinFlip}
-          onClose={() => setShowCoinFlipModal(false)}
+          onClose={() => {
+            // Only allow closing if not STATUS_CHECK or if completed
+            const coinFlipState = currentMatchState.coinFlipState;
+            if (!coinFlipState || 
+                coinFlipState.context !== 'STATUS_CHECK' || 
+                coinFlipState.status === 'COMPLETED') {
+              setShowCoinFlipModal(false);
+            }
+          }}
           isFlipping={isExecuting}
+          myPlayerIdentifier={myPlayerIdentifier || null}
+          playerCards={playerDeck.cards}
+          opponentCards={opponentDeck.cards}
+          playerState={currentMatchState.playerState}
+          opponentState={currentMatchState.opponentState}
         />
       )}
 
@@ -882,6 +1011,19 @@ export const MatchPage: React.FC = () => {
           />
         );
       })()}
+
+      {/* Active Pokemon Selection Modal */}
+      {currentMatchState && myPlayerIdentifier && (
+        <ActivePokemonSelectionModal
+          isOpen={showActivePokemonSelection}
+          benchPokemon={currentMatchState.playerState.bench || []}
+          playerCards={playerDeck.cards}
+          playersRequiringSelection={currentMatchState.playersRequiringActiveSelection || []}
+          myPlayerIdentifier={myPlayerIdentifier}
+          onSelectPokemon={handleActivePokemonSelection}
+          onClose={undefined} // Selection is required, no close button
+        />
+      )}
       </div>
     </MatchProvider>
   );

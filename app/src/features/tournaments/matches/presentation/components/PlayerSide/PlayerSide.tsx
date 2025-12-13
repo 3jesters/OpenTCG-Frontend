@@ -72,12 +72,13 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
       <div className="flex-1 flex gap-4 overflow-visible">
         {/* Left side - Cards and Pokemon */}
         <div className="flex-1 flex flex-col gap-4 overflow-visible">
-          {/* Active Pokemon */}
-          <div className="flex-shrink-0">
-            <div className="text-xs text-gray-600 mb-1 font-semibold">
-              Your Active
-            </div>
-            <div className="flex justify-center">
+          {/* Active Pokemon - Fixed height to align with opponent */}
+          <div className="flex-shrink-0 h-[140px] flex items-start justify-center">
+            <div className="flex flex-col items-center">
+              <div className="text-xs text-gray-600 mb-1 font-semibold">
+                Your Active
+              </div>
+              <div className="flex justify-center">
               {playerState.activePokemon ? (() => {
                 const activePokemon = playerState.activePokemon;
                 const activeInstanceKey = `active-${activePokemon.cardId}`;
@@ -180,11 +181,12 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
                   }}
                 />
               )}
+              </div>
             </div>
           </div>
 
-          {/* Bench Pokemon */}
-          <div className="flex-shrink-0">
+          {/* Bench Pokemon - Fixed height to align with opponent */}
+          <div className="flex-shrink-0 h-[140px] flex flex-col justify-start">
             <div className="text-xs text-gray-600 mb-1 font-semibold">
               Your Bench ({playerState.bench?.length || 0}/5)
             </div>
@@ -279,8 +281,8 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
             </div>
           </div>
 
-          {/* Hand (face up) */}
-          <div className="flex-shrink-0 overflow-visible relative z-10">
+          {/* Hand (face up) - Flexible height with max constraint */}
+          <div className="flex-1 min-h-0 max-h-[200px] overflow-visible relative z-10">
             <div className="text-xs text-gray-600 mb-1 font-semibold">
               Your Hand ({isAnimatingHand && animatedHand ? animatedHand.length : playerState.handCount})
             </div>

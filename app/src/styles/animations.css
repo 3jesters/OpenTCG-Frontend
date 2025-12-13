@@ -505,3 +505,97 @@
   perspective-origin: center center;
 }
 
+/* Damage number floating animation */
+@keyframes damage-float {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(-40px) scale(1.2);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-80px) scale(0.8);
+    opacity: 0;
+  }
+}
+
+.damage-float-animation {
+  animation: damage-float 1.5s ease-out forwards;
+}
+
+/* Status effect glow animations */
+@keyframes status-glow-poison {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(168, 85, 247, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(168, 85, 247, 0.9);
+  }
+}
+
+@keyframes status-glow-burn {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(251, 146, 60, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(251, 146, 60, 0.9);
+  }
+}
+
+@keyframes status-glow-confused {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(234, 179, 8, 0.6);
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-5deg);
+  }
+  75% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes status-glow-asleep {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+@keyframes status-glow-paralyzed {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(234, 179, 8, 0.6);
+  }
+  25%, 75% {
+    box-shadow: 0 0 12px rgba(234, 179, 8, 0.8);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(234, 179, 8, 1);
+  }
+}
+
+.status-glow-poison {
+  animation: status-glow-poison 2s ease-in-out infinite;
+}
+
+.status-glow-burn {
+  animation: status-glow-burn 2s ease-in-out infinite;
+}
+
+.status-glow-confused {
+  animation: status-glow-confused 2s ease-in-out infinite;
+}
+
+.status-glow-asleep {
+  animation: status-glow-asleep 2s ease-in-out infinite;
+}
+
+.status-glow-paralyzed {
+  animation: status-glow-paralyzed 1.5s ease-in-out infinite;
+}
+

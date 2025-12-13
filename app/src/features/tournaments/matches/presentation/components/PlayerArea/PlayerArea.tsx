@@ -81,7 +81,12 @@ export const PlayerArea: React.FC<PlayerAreaProps> = ({
           />
         ) : (
           <Hand
-            cardIds={opponentState?.revealedHand || []}
+            cardIds={
+              // Use revealedHand if available (during INITIAL_SETUP), otherwise create placeholders based on handCount
+              opponentState?.revealedHand && opponentState.revealedHand.length > 0
+                ? opponentState.revealedHand
+                : Array.from({ length: opponentState?.handCount || 0 }, (_, i) => `opponent-hand-${i}`)
+            }
             cards={cards}
             isOpponent={isOpponent}
             onCardDoubleClick={onCardDoubleClick}

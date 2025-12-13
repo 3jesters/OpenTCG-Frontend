@@ -11,6 +11,7 @@ import {
   PokemonPosition,
   PlayerIdentifier,
   CoinFlipState,
+  StatusEffect,
 } from '../../../domain/types/match.types';
 import { ActionData } from '../../../../../../shared/types/common.types';
 import { Attack, CardSummary, CardDetail } from '../../../../../../types';
@@ -707,8 +708,60 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
   };
 
 
+  /**
+   * Check if an action is blocked by status effects
+   */
+  const isActionBlockedByStatus = (actionType: string): { blocked: boolean; reason?: string } => {
+    // Only ATTACK action can be blocked by status effects
+    if (actionType !== PlayerActionType.ATTACK) {
+      return { blocked: false };
+    }
+
+    if (!playerState?.activePokemon) {
+      return { blocked: false };
+    }
+
+    const statusEffect = playerState.activePokemon.statusEffect;
+    const hasCoinFlipState = coinFlipState !== null && coinFlipState !== undefined;
+
+    // ASLEEP: Block ATTACK if no coin flip state exists (must flip coin first)
+    if (statusEffect === StatusEffect.ASLEEP) {
+      if (!hasCoinFlipState || coinFlipState?.context !== 'STATUS_CHECK') {
+        return {
+          blocked: true,
+          reason: 'Cannot attack while Asleep. Flip a coin to wake up first.',
+        };
+      }
+      // If coin flip state exists, allow attack (coin flip will be required)
+      return { blocked: false };
+    }
+
+    // PARALYZED: Always block ATTACK
+    if (statusEffect === StatusEffect.PARALYZED) {
+      return {
+        blocked: true,
+        reason: 'Cannot attack while Paralyzed.',
+      };
+    }
+
+    // CONFUSED: Allow ATTACK but coin flip will be required (server will create coin flip state)
+    // No blocking needed here, server handles it
+
+    return { blocked: false };
+  };
+
   const isActionAvailable = (action: string): boolean => {
-    return availableActions.includes(action);
+    if (!availableActions.includes(action)) {
+      return false;
+    }
+
+    // Check if action is blocked by status effects
+    const statusBlock = isActionBlockedByStatus(action);
+    if (statusBlock.blocked) {
+      return false;
+    }
+
+    return true;
   };
 
   if (!isPlayerTurn) {
@@ -754,6 +807,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
         <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
           {Object.values(PlayerActionType).map((actionType) => {
             const available = isActionAvailable(actionType);
+            const statusBlock = isActionBlockedByStatus(actionType);
             const isDisabled = !available || isLoading;
             const requirements = getActionRequirements(actionType);
             const hasRequiredCard = !requirements.needsCard || !!selectedCardId;
@@ -766,8 +820,10 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
             // Highlight active Pokemon actions when active Pokemon is selected
             const shouldHighlight = isActivePokemonSelected && isActivePokemonAction && available;
 
-            // Show tooltip with requirements
-            const tooltip = available
+            // Show tooltip with requirements or status block reason
+            const tooltip = statusBlock.blocked
+              ? statusBlock.reason || 'Action blocked by status effect'
+              : available
               ? requirements.description || `Execute ${getActionLabel(actionType)}`
               : 'Action not available';
 

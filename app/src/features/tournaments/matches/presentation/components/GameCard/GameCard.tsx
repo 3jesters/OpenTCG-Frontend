@@ -8,6 +8,7 @@ import { PokemonInPlay, StatusEffect } from '../../../domain/types/match.types';
 import { CardSummary } from '../../../../../../types';
 import { API_BASE_URL } from '../../../../../../shared/constants/api';
 import { CARD_BACK_IMAGE_URL } from '../../../../../../shared/constants/cards';
+import { StatusEffectIndicator } from '../StatusEffectIndicator';
 
 interface GameCardProps {
   cardId: string;
@@ -52,39 +53,6 @@ export const GameCard: React.FC<GameCardProps> = ({
   
   // Debug logging removed for production
 
-  const getStatusEffectColor = (status: StatusEffect): string => {
-    switch (status) {
-      case StatusEffect.POISONED:
-        return 'bg-purple-500';
-      case StatusEffect.BURNED:
-        return 'bg-orange-500';
-      case StatusEffect.PARALYZED:
-        return 'bg-yellow-500';
-      case StatusEffect.CONFUSED:
-        return 'bg-pink-500';
-      case StatusEffect.ASLEEP:
-        return 'bg-blue-500';
-      default:
-        return '';
-    }
-  };
-
-  const getStatusEffectIcon = (status: StatusEffect): string => {
-    switch (status) {
-      case StatusEffect.POISONED:
-        return '💜';
-      case StatusEffect.BURNED:
-        return '🔥';
-      case StatusEffect.PARALYZED:
-        return '⚡';
-      case StatusEffect.CONFUSED:
-        return '🌀';
-      case StatusEffect.ASLEEP:
-        return '😴';
-      default:
-        return '';
-    }
-  };
 
   const handleClick = () => {
     if (isSelectable && onClick) {
@@ -199,14 +167,12 @@ export const GameCard: React.FC<GameCardProps> = ({
 
             {/* Status Effect Badge */}
             {pokemon && pokemon.statusEffect !== StatusEffect.NONE && (
-              <div
-                className={`absolute top-1 left-1 px-2 py-1 rounded-full text-xs font-bold text-white ${getStatusEffectColor(
-                  pokemon.statusEffect
-                )} shadow-lg`}
-                title={pokemon.statusEffect}
-              >
-                {getStatusEffectIcon(pokemon.statusEffect)}
-              </div>
+              <StatusEffectIndicator
+                statusEffect={pokemon.statusEffect}
+                poisonDamageAmount={pokemon.poisonDamageAmount}
+                size="medium"
+                showAnimation={true}
+              />
             )}
 
             {/* HP Bar */}

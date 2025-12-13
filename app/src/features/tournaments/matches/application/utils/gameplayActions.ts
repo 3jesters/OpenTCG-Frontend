@@ -95,6 +95,28 @@ export function buildEndTurnAction(): EndTurnActionData {
 }
 
 /**
+ * Action data for SET_ACTIVE_POKEMON action
+ * Set a Pokemon from bench as active Pokemon (after knockout)
+ */
+export interface SetActivePokemonActionData extends ActionData {
+  cardId: string;
+}
+
+/**
+ * Build action data for SET_ACTIVE_POKEMON action
+ * @param cardId - The card ID of the Pokemon to select from bench
+ */
+export function buildSetActivePokemonAction(cardId: string): SetActivePokemonActionData {
+  if (!cardId) {
+    throw new Error('cardId is required for SET_ACTIVE_POKEMON action');
+  }
+
+  return {
+    cardId,
+  };
+}
+
+/**
  * Validate action data before submission
  */
 export function validateGameplayAction(
@@ -141,6 +163,12 @@ export function validateGameplayAction(
       // Should be empty object
       if (Object.keys(actionData).length > 0) {
         return { valid: false, error: 'END_TURN action should have empty actionData' };
+      }
+      return { valid: true };
+
+    case PlayerActionType.SET_ACTIVE_POKEMON:
+      if (!actionData.cardId || typeof actionData.cardId !== 'string') {
+        return { valid: false, error: 'cardId is required for SET_ACTIVE_POKEMON' };
       }
       return { valid: true };
 

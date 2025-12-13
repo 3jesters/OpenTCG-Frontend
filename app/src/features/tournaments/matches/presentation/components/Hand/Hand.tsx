@@ -78,9 +78,10 @@ export const Hand: React.FC<HandProps> = ({
   const displayCardIds = isSorted ? sortedCardIds : cardIds;
 
   // Measure container width and determine if condensed mode is needed
+  // This applies to both player and opponent hands
   useLayoutEffect(() => {
     const checkWidth = () => {
-      if (!containerRef.current || isOpponent || displayCardIds.length === 0) {
+      if (!containerRef.current || displayCardIds.length === 0) {
         setIsCondensedMode(false);
         return;
       }
@@ -101,31 +102,9 @@ export const Hand: React.FC<HandProps> = ({
     // Recheck on window resize
     window.addEventListener('resize', checkWidth);
     return () => window.removeEventListener('resize', checkWidth);
-  }, [displayCardIds.length, isOpponent]);
+  }, [displayCardIds.length]);
 
-  if (isOpponent) {
-    // Opponent hand - show face-down cards, centered
-    if (cardIds.length === 0) {
-      return <div className="h-24 flex items-center justify-center text-gray-400 text-sm">No cards in hand</div>;
-    }
-
-    return (
-      <div className="flex gap-2 items-center justify-center flex-wrap">
-        {cardIds.map((cardId, index) => (
-          <div key={`${cardId}-${index}`} className="w-16 h-24 flex-shrink-0">
-            <GameCard 
-              cardId={cardId} 
-              card={cards?.get(cardId)} 
-              isFaceDown 
-              onDoubleClick={cardId ? () => onCardDoubleClick?.(cardId) : undefined}
-            />
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  // Player hand - show cards face-up with horizontal scroll, always centered
+  // Both player and opponent hands - show cards in one row with horizontal scroll
   if (cardIds.length === 0) {
     return <div className="h-28 flex items-center justify-center text-gray-400 text-sm">No cards in hand</div>;
   }
@@ -143,6 +122,7 @@ export const Hand: React.FC<HandProps> = ({
   };
 
   if (isCondensedMode) {
+    // Condensed mode - cards overlap when there are many cards
     return (
       <div className="relative">
         {!isOpponent && (
@@ -168,10 +148,39 @@ export const Hand: React.FC<HandProps> = ({
           <div className="flex items-end justify-center px-4 min-w-max mx-auto relative" style={{ height: '140px' }}>
             {displayCardIds.map((cardId, index) => {
               const instanceKey = `hand-${index}-${cardId}`;
+              const isSelected = selectedCardInstance === instanceKey;
+
+              // For opponent, no hover effects - just show cards at normal size
+              if (isOpponent) {
+                return (
+                  <div
+                    key={`${cardId}-${index}`}
+                    className={`
+                      flex-shrink-0 relative
+                      ${index > 0 ? '-ml-8' : ''}
+                      z-10
+                    `}
+                    style={{
+                      width: '64px',
+                      height: '88px',
+                    }}
+                  >
+                    <div className="w-full h-full">
+                      <GameCard
+                        cardId={cardId}
+                        card={cards?.get(cardId)}
+                        isFaceDown={true}
+                        onDoubleClick={cardId ? () => onCardDoubleClick?.(cardId) : undefined}
+                      />
+                    </div>
+                  </div>
+                );
+              }
+
+              // Player hand with hover effects
               const isHovered = hoveredCardIndex === index;
               const isClicked = clickedCardIndex === index;
               const isElevated = isHovered || isClicked;
-              const isSelected = selectedCardInstance === instanceKey;
 
               return (
                 <div
@@ -261,18 +270,21 @@ export const Hand: React.FC<HandProps> = ({
         <div className="flex gap-3 min-w-max px-2 justify-center mx-auto">
           {displayCardIds.map((cardId, index) => {
             const instanceKey = `hand-${index}-${cardId}`;
+            const isSelected = selectedCardInstance === instanceKey;
+
             return (
               <div
                 key={`${cardId}-${index}`}
                 className="w-20 h-28 flex-shrink-0"
-                onClick={() => onCardClick?.(cardId, instanceKey)}
+                onClick={!isOpponent ? () => onCardClick?.(cardId, instanceKey) : undefined}
               >
                 <GameCard
                   cardId={cardId}
                   card={cards?.get(cardId)}
-                  isSelectable={!!onCardClick}
-                  isSelected={selectedCardInstance === instanceKey}
-                  onDoubleClick={() => onCardDoubleClick?.(cardId)}
+                  isFaceDown={isOpponent}
+                  isSelectable={!isOpponent && !!onCardClick}
+                  isSelected={isSelected}
+                  onDoubleClick={cardId ? () => onCardDoubleClick?.(cardId) : undefined}
                 />
               </div>
             );

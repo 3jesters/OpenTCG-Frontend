@@ -116,6 +116,7 @@ export enum TurnPhase {
   SETUP = 'SETUP',
   ATTACK = 'ATTACK',
   END = 'END',
+  SELECT_ACTIVE_POKEMON = 'SELECT_ACTIVE_POKEMON',
 }
 
 /**
@@ -179,6 +180,7 @@ export interface PokemonInPlay {
   attachedEnergy: CardId[];
   statusEffect: StatusEffect;
   damageCounters: number;
+  poisonDamageAmount?: number; // Optional: 10 or 20, only present when POISONED
 }
 
 /**
@@ -259,6 +261,8 @@ export interface CoinFlipState {
   pokemonInstanceId?: string;
   statusEffect?: string;
   actionId?: string;
+  player1HasApproved?: boolean;  // Whether player1 has approved the coin flip
+  player2HasApproved?: boolean;  // Whether player2 has approved the coin flip
 }
 
 /**
@@ -290,6 +294,9 @@ export interface MatchStateResponse {
   // Legacy fields for backward compatibility
   player1HasConfirmedFirstPlayer?: boolean; // Whether player1 has confirmed first player selection (deprecated, use playerHasConfirmedFirstPlayer)
   player2HasConfirmedFirstPlayer?: boolean; // Whether player2 has confirmed first player selection (deprecated, use opponentHasConfirmedFirstPlayer)
+  // Active Pokemon selection fields
+  requiresActivePokemonSelection?: boolean; // True if current player needs to select an active Pokemon
+  playersRequiringActiveSelection?: PlayerIdentifier[]; // Array of players who still need to select
 }
 
 /**

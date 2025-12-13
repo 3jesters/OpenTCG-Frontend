@@ -8,6 +8,7 @@ import {
   ActionSummary,
   PlayerActionType,
   PlayerIdentifier,
+  StatusEffect,
 } from '../../domain/types/match.types';
 import { ActionData } from '../../../../../shared/types/common.types';
 
@@ -104,6 +105,103 @@ export function detectStateChanges(
     });
   }
 
+  // Check player's active Pokemon HP changes (for poison/burn damage)
+  if (
+    previous.playerState.activePokemon &&
+    current.playerState.activePokemon
+  ) {
+    const prevHp = previous.playerState.activePokemon.currentHp;
+    const currHp = current.playerState.activePokemon.currentHp;
+
+    if (prevHp !== currHp) {
+      const diff = currHp - prevHp;
+      const prevStatus = previous.playerState.activePokemon.statusEffect;
+      const currStatus = current.playerState.activePokemon.statusEffect;
+      const poisonDamage = current.playerState.activePokemon.poisonDamageAmount;
+
+      // Check if this is poison damage
+      if (diff < 0 && prevStatus === StatusEffect.POISONED && currStatus === StatusEffect.POISONED) {
+        changes.push({
+          type: 'hp_change',
+          description: `Your active Pokemon takes ${Math.abs(diff)} poison damage!`,
+          details: {
+            instanceId: current.playerState.activePokemon.instanceId,
+            previousHp: prevHp,
+            currentHp: currHp,
+            difference: diff,
+            damageType: 'poison',
+            poisonDamageAmount: poisonDamage,
+          },
+        });
+      }
+      // Check if this is burn damage
+      else if (diff < 0 && prevStatus === StatusEffect.BURNED && currStatus === StatusEffect.BURNED) {
+        changes.push({
+          type: 'hp_change',
+          description: `Your active Pokemon takes ${Math.abs(diff)} burn damage!`,
+          details: {
+            instanceId: current.playerState.activePokemon.instanceId,
+            previousHp: prevHp,
+            currentHp: currHp,
+            difference: diff,
+            damageType: 'burn',
+          },
+        });
+      }
+      // Check if this is confusion self-damage
+      else if (diff < 0 && prevStatus === StatusEffect.CONFUSED && currStatus === StatusEffect.CONFUSED) {
+        // Check if last action was ATTACK with confusionFailed
+        if (current.lastAction?.actionType === PlayerActionType.ATTACK) {
+          const actionData = current.lastAction.actionData as ActionData & { confusionFailed?: boolean; selfDamage?: number };
+          if (actionData.confusionFailed && actionData.selfDamage) {
+            changes.push({
+              type: 'hp_change',
+              description: `Confusion attack failed! Your Pokemon takes ${actionData.selfDamage} self-damage.`,
+              details: {
+                instanceId: current.playerState.activePokemon.instanceId,
+                previousHp: prevHp,
+                currentHp: currHp,
+                difference: diff,
+                damageType: 'self-damage',
+                selfDamage: actionData.selfDamage,
+              },
+            });
+          }
+        }
+      }
+    }
+
+    // Check status effect changes on player's active Pokemon
+    const prevStatus = previous.playerState.activePokemon.statusEffect;
+    const currStatus = current.playerState.activePokemon.statusEffect;
+
+    if (prevStatus !== currStatus) {
+      if (currStatus === StatusEffect.NONE && prevStatus !== StatusEffect.NONE) {
+        // Status effect removed
+        changes.push({
+          type: 'status_change',
+          description: `Your active Pokemon is no longer ${prevStatus}.`,
+          details: {
+            previousStatus: prevStatus,
+            currentStatus: currStatus,
+            instanceId: current.playerState.activePokemon.instanceId,
+          },
+        });
+      } else if (currStatus !== StatusEffect.NONE) {
+        // Status effect applied
+        changes.push({
+          type: 'status_change',
+          description: `Your active Pokemon is now ${currStatus}.`,
+          details: {
+            previousStatus: prevStatus,
+            currentStatus: currStatus,
+            instanceId: current.playerState.activePokemon.instanceId,
+          },
+        });
+      }
+    }
+  }
+
   // Check opponent's active Pokemon HP changes
   if (
     previous.opponentState.activePokemon &&
@@ -155,15 +253,29 @@ export function detectStateChanges(
     const currStatus = current.opponentState.activePokemon.statusEffect;
 
     if (prevStatus !== currStatus) {
-      changes.push({
-        type: 'status_change',
-        description: `Opponent's active Pokemon status changed to ${currStatus}`,
-        details: {
-          previousStatus: prevStatus,
-          currentStatus: currStatus,
-          instanceId: current.opponentState.activePokemon.instanceId,
-        },
-      });
+      if (currStatus === StatusEffect.NONE && prevStatus !== StatusEffect.NONE) {
+        // Status effect removed
+        changes.push({
+          type: 'status_change',
+          description: `Opponent's active Pokemon is no longer ${prevStatus}.`,
+          details: {
+            previousStatus: prevStatus,
+            currentStatus: currStatus,
+            instanceId: current.opponentState.activePokemon.instanceId,
+          },
+        });
+      } else if (currStatus !== StatusEffect.NONE) {
+        // Status effect applied
+        changes.push({
+          type: 'status_change',
+          description: `Opponent's active Pokemon is now ${currStatus}.`,
+          details: {
+            previousStatus: prevStatus,
+            currentStatus: currStatus,
+            instanceId: current.opponentState.activePokemon.instanceId,
+          },
+        });
+      }
     }
   }
 
