@@ -23,8 +23,6 @@ interface HandProps {
 const NORMAL_CARD_WIDTH = 80; // w-20
 const NORMAL_GAP = 12; // gap-3
 const NORMAL_CARD_TOTAL = NORMAL_CARD_WIDTH + NORMAL_GAP;
-const CONDENSED_CARD_WIDTH = 64;
-const CONDENSED_OVERLAP = 32; // -ml-8
 
 export const Hand: React.FC<HandProps> = ({
   cardIds,
@@ -81,6 +79,7 @@ export const Hand: React.FC<HandProps> = ({
   useEffect(() => {
     if (!selectedCardInstance) {
       // Card was deselected - reset hover and clicked state to return card to hand
+      // This ensures the card returns to normal position even if still being hovered
       setHoveredCardIndex(null);
       setClickedCardIndex(null);
     }

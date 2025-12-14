@@ -28,13 +28,18 @@ export const ActivePokemonSelectionModal: React.FC<ActivePokemonSelectionModalPr
   onSelectPokemon,
   onClose: _onClose, // Intentionally unused - selection is required, no close button
 }) => {
-  if (!isOpen || benchPokemon.length === 0) {
+  if (!isOpen) {
     return null;
   }
 
   // Check if this is a double knockout scenario
   const isDoubleKnockout = playersRequiringSelection.length > 1;
   const needsMySelection = myPlayerIdentifier && playersRequiringSelection.includes(myPlayerIdentifier);
+
+  // If player needs to select but has no bench Pokemon, they can't select (shouldn't happen, but handle gracefully)
+  if (needsMySelection && benchPokemon.length === 0) {
+    return null;
+  }
 
   // Determine message based on scenario
   const title = 'Select Active Pokemon';

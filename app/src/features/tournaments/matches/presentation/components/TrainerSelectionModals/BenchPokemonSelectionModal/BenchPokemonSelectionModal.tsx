@@ -87,6 +87,7 @@ export const BenchPokemonSelectionModal: React.FC<
     const showBench = !target || 
       target === TrainerTarget.ALL_YOURS || 
       target === TrainerTarget.ALL_OPPONENTS ||
+      target === TrainerTarget.BENCHED_YOURS ||
       target === TrainerTarget.BENCHED_OPPONENTS;
 
     // Add active Pokemon if allowed

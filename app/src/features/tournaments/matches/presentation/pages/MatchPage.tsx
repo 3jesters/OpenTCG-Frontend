@@ -412,6 +412,8 @@ export const MatchPage: React.FC = () => {
         case PlayerActionType.PLAY_TRAINER:
           // Trainer cards use modal-based target selection in ActionPanel
           // This should not be reached via click-and-point, but handle gracefully
+          // Clear selection since this action path is not valid for trainer cards
+          handleClearSelection();
           messageStore.addMessage(MessageType.INFO, 'Please use the "Play Trainer" button in the action panel to select targets.', {
             title: 'Trainer Card',
           });
@@ -433,7 +435,7 @@ export const MatchPage: React.FC = () => {
         // Error handled by onError callback
       }
     },
-    [matchId, playerId, currentMatchState, selectionState, execute]
+    [matchId, playerId, currentMatchState, selectionState, execute, handleClearSelection]
   );
 
   /**

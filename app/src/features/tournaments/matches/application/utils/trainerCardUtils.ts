@@ -77,7 +77,8 @@ export function getAllowedTargetPlayers(
     (effect) =>
       effect.target === TrainerTarget.SELF ||
       effect.target === TrainerTarget.ALL_YOURS ||
-      effect.target === TrainerTarget.ACTIVE_YOURS
+      effect.target === TrainerTarget.ACTIVE_YOURS ||
+      effect.target === TrainerTarget.BENCHED_YOURS
   );
 
   const hasOpponentTargets = effects.some(
@@ -106,6 +107,7 @@ function getSelectionTypeForEffect(
     case TrainerEffectType.SWITCH_ACTIVE:
     case TrainerEffectType.FORCE_SWITCH:
     case TrainerEffectType.RETURN_TO_HAND:
+    case TrainerEffectType.RETURN_TO_DECK:
     case TrainerEffectType.DEVOLVE_POKEMON:
     case TrainerEffectType.HEAL:
     case TrainerEffectType.CURE_STATUS:
@@ -163,7 +165,8 @@ function getSelectionTypeForEffect(
       if (
         target === TrainerTarget.SELF ||
         target === TrainerTarget.ALL_YOURS ||
-        target === TrainerTarget.ACTIVE_YOURS
+        target === TrainerTarget.ACTIVE_YOURS ||
+        target === TrainerTarget.BENCHED_YOURS
       ) {
         return TrainerSelectionType.PLAYER_HAND;
       }
@@ -185,6 +188,7 @@ function getTargetPlayerForSelection(
     case TrainerTarget.SELF:
     case TrainerTarget.ALL_YOURS:
     case TrainerTarget.ACTIVE_YOURS:
+    case TrainerTarget.BENCHED_YOURS:
       return currentPlayerIdentifier;
 
     case TrainerTarget.BENCHED_OPPONENTS:
