@@ -4,7 +4,7 @@
  * Uses condensed mode with overlapping cards when cards exceed available width
  */
 
-import React, { useState, useRef, useLayoutEffect, useMemo } from 'react';
+import React, { useState, useRef, useLayoutEffect, useMemo, useEffect } from 'react';
 import { BarsArrowUpIcon } from '@heroicons/react/24/outline';
 import { GameCard } from '../GameCard';
 import { CardSummary } from '../../../../../../types';
@@ -76,6 +76,15 @@ export const Hand: React.FC<HandProps> = ({
 
   // Use sorted cardIds for display
   const displayCardIds = isSorted ? sortedCardIds : cardIds;
+
+  // Reset hover and clicked state when card is deselected
+  useEffect(() => {
+    if (!selectedCardInstance) {
+      // Card was deselected - reset hover and clicked state to return card to hand
+      setHoveredCardIndex(null);
+      setClickedCardIndex(null);
+    }
+  }, [selectedCardInstance]);
 
   // Measure container width and determine if condensed mode is needed
   // This applies to both player and opponent hands

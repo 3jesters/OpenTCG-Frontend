@@ -338,6 +338,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
     if (requirements.needsCard && !selectedCardId) {
       setErrorMessage(`Please select a card from your hand first. ${requirements.description}`);
       clearError();
+      // Don't clear selection here - user hasn't selected a card yet
       return;
     }
 
@@ -404,6 +405,10 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
             }
             setErrorMessage(`Card ${selectedCardId} not found. Please try selecting the card again.`);
             clearError();
+            // Clear selection on error
+            if (onClearSelection) {
+              onClearSelection();
+            }
             return;
           }
           
@@ -454,6 +459,10 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
         if (!pokemonCard || !pokemonCard.ability) {
           setErrorMessage('Selected Pokemon does not have an ability.');
           clearError();
+          // Clear selection on error
+          if (onClearSelection) {
+            onClearSelection();
+          }
           return;
         }
 
@@ -474,11 +483,19 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
               } else {
                 setErrorMessage('Could not determine bench position for selected Pokemon.');
                 clearError();
+                // Clear selection on error
+                if (onClearSelection) {
+                  onClearSelection();
+                }
                 return;
               }
             } else {
               setErrorMessage('Could not determine Pokemon position. Please select the Pokemon again.');
               clearError();
+              // Clear selection on error
+              if (onClearSelection) {
+                onClearSelection();
+              }
               return;
             }
           }

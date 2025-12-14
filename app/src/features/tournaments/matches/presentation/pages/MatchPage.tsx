@@ -117,6 +117,14 @@ export const MatchPage: React.FC = () => {
       messageStore.addMessage(MessageType.SUCCESS, 'Action executed successfully');
     },
     onError: (err) => {
+      // Clear selection on error - deselect card and return it to hand
+      setSelectionState({
+        selectedCardInstance: null,
+        selectedCard: null,
+        selectionMode: null,
+        highlightableTargets: [],
+        pendingAction: null,
+      });
       setErrorMessage(err.message || 'Failed to execute action');
       messageStore.addMessage(MessageType.ERROR, err.message || 'Failed to execute action', {
         title: 'Action Error',
@@ -317,6 +325,8 @@ export const MatchPage: React.FC = () => {
         } else {
           errorMessage += `Please select one of the highlighted targets.`;
         }
+        // Clear selection on error - deselect card and return it to hand
+        handleClearSelection();
         messageStore.addMessage(MessageType.ERROR, errorMessage, {
           title: 'Invalid Target',
         });
@@ -408,6 +418,8 @@ export const MatchPage: React.FC = () => {
           return;
 
         default:
+          // Clear selection on error - deselect card and return it to hand
+          handleClearSelection();
           messageStore.addMessage(MessageType.ERROR, `Unknown action type: ${selectionState.selectionMode}. Please try selecting the card again.`, {
             title: 'Action Error',
           });
