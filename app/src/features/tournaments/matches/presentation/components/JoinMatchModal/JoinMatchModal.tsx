@@ -4,11 +4,13 @@
  */
 
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useJoinMatch } from '../../../application/hooks';
 import { useDecks } from '../../../../../decks/application/hooks';
 import { Deck as DeckEntity } from '../../../../../decks/domain/entities/Deck';
 import { useAuth } from '../../../../../auth/application/hooks';
 import { ErrorWithMessage } from '../../../../../../shared/types/common.types';
+import { ROUTES } from '../../../../../../shared/constants';
 
 interface JoinMatchModalProps {
   isOpen: boolean;
@@ -23,6 +25,7 @@ export const JoinMatchModal: React.FC<JoinMatchModalProps> = ({
   matchId,
   tournamentId,
 }) => {
+  const navigate = useNavigate();
   const [selectedDeckId, setSelectedDeckId] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
   const joinMatch = useJoinMatch();
@@ -52,6 +55,8 @@ export const JoinMatchModal: React.FC<JoinMatchModalProps> = ({
       
       setSelectedDeckId('');
       onClose();
+      // Navigate to match page after successful join
+      navigate(ROUTES.MATCH(matchId));
     } catch (err: unknown) {
       const error = err as ErrorWithMessage;
       setError(error.message || 'Failed to join match');
