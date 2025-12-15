@@ -212,18 +212,57 @@ export function detectStateChanges(
 
     if (prevHp !== currHp) {
       const diff = currHp - prevHp;
-      changes.push({
-        type: 'hp_change',
-        description: `Opponent's active Pokemon ${
-          diff > 0 ? 'healed' : 'took'
-        } ${Math.abs(diff)} damage`,
-        details: {
-          instanceId: current.opponentState.activePokemon.instanceId,
-          previousHp: prevHp,
-          currentHp: currHp,
-          difference: diff,
-        },
-      });
+      const lastAction = current.lastAction;
+
+      // If the last action was an ATTACK, use the damage value from actionData directly
+      if (lastAction?.actionType === PlayerActionType.ATTACK) {
+        const actionData = lastAction.actionData as ActionData & {
+          damage?: number;
+        };
+        const attackDamage = actionData.damage;
+
+        if (typeof attackDamage === 'number') {
+          changes.push({
+            type: 'hp_change',
+            description: `Opponent's active Pokemon took ${attackDamage} damage from attack`,
+            details: {
+              instanceId: current.opponentState.activePokemon.instanceId,
+              previousHp: prevHp,
+              currentHp: currHp,
+              attackDamage,
+              source: 'attack',
+            },
+          });
+        } else {
+          // Fallback if damage is not present in actionData
+          changes.push({
+            type: 'hp_change',
+            description: `Opponent's active Pokemon ${
+              diff > 0 ? 'healed' : 'took'
+            } ${Math.abs(diff)} damage`,
+            details: {
+              instanceId: current.opponentState.activePokemon.instanceId,
+              previousHp: prevHp,
+              currentHp: currHp,
+              difference: diff,
+            },
+          });
+        }
+      } else {
+        // Non-attack HP changes (poison, burn, healing, etc.) still use HP difference
+        changes.push({
+          type: 'hp_change',
+          description: `Opponent's active Pokemon ${
+            diff > 0 ? 'healed' : 'took'
+          } ${Math.abs(diff)} damage`,
+          details: {
+            instanceId: current.opponentState.activePokemon.instanceId,
+            previousHp: prevHp,
+            currentHp: currHp,
+            difference: diff,
+          },
+        });
+      }
     }
   }
 
