@@ -56,7 +56,10 @@ export const getMatches = async (
     }
 
     // Fallback: unexpected response format, return empty
-    console.warn('Unexpected matches API response format:', response);
+    if (process.env.NODE_ENV === 'development') {
+      // eslint-disable-next-line no-console
+      console.warn('Unexpected matches API response format:', response);
+    }
     return { matches: [], count: 0 };
   } catch (error: unknown) {
     // If endpoint doesn't exist yet, return empty list gracefully

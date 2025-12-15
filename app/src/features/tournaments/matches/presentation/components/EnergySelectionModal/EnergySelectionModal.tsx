@@ -80,13 +80,13 @@ export const EnergySelectionModal: React.FC<EnergySelectionModalProps> = ({
     const newSelection = new Set(selectedIndices);
     
     if (newSelection.has(index)) {
-      // Deselect
+      // Deselect this card
       newSelection.delete(index);
     } else {
-      // Check if we can select more
+      // Select this card
       if (requirement.amount === 'all') {
-        // Select all remaining
-        filteredEnergy.forEach((_, idx) => newSelection.add(idx));
+        // For "all" requirement, just add this card (user can select all individually)
+        newSelection.add(index);
       } else {
         // Select up to required amount
         if (newSelection.size < requirement.amount) {
