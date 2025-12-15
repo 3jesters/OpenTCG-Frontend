@@ -145,62 +145,82 @@ This document tracks planned and completed client-side features, specifications,
 
 ### Unit Tests Needed
 
-1. **attackUtils.ts**
-   - ✅ `requiresEnergySelection()` - Test detection logic
-   - ✅ `getEnergyRequirement()` - Test requirement extraction
-   - ✅ `canUseAttack()` - Test availability checking
+1. **attackUtils.ts** - ❌ NOT IMPLEMENTED
+   - [ ] `requiresEnergySelection()` - Test detection logic
+   - [ ] `getEnergyRequirement()` - Test requirement extraction
+   - [ ] `canUseAttack()` - Test availability checking
+   - [ ] Edge cases: No effects, multiple effects, legacy format
 
-2. **EnergySelectionModal**
-   - ✅ Selection by index (not card ID)
-   - ✅ Filtering by energy type
-   - ✅ Validation logic
-   - ✅ "All" selection handling
+2. **EnergySelectionModal** - ❌ NOT IMPLEMENTED
+   - [ ] Selection by index (not card ID)
+   - [ ] Filtering by energy type
+   - [ ] Validation logic (exact count, "all" selection)
+   - [ ] "All" selection handling
+   - [ ] Cancel behavior
+   - [ ] Duplicate card ID handling
 
-3. **stateChangeDetection.ts**
-   - ✅ Attack damage detection using actionData.damage
-   - ✅ Poison/burn damage detection using HP difference
-   - ✅ Separation of attack vs. status damage
+3. **stateChangeDetection.ts** - ❌ NOT IMPLEMENTED
+   - [ ] Attack damage detection using actionData.damage
+   - [ ] Fallback to HP difference if damage not present
+   - [ ] Poison/burn damage detection using HP difference
+   - [ ] Separation of attack vs. status damage
+   - [ ] Edge cases: Missing actionData, undefined damage
 
-### Integration Tests Needed
+### Integration Tests Needed - ❌ NOT IMPLEMENTED
 
 1. **Attack Flow with Energy Selection**
-   - Select attack → Energy modal → Select energy → Execute attack
-   - Verify `selectedEnergyIds` sent correctly
-   - Verify attack executes successfully
+   - [ ] Select attack → Energy modal → Select energy → Execute attack
+   - [ ] Verify `selectedEnergyIds` sent correctly in API call
+   - [ ] Verify attack executes successfully
+   - [ ] Verify energy removed from Pokemon after attack
 
 2. **Attack Flow with Target Selection**
-   - Select attack → Energy modal → Select energy → Target modal → Execute attack
-   - Verify both `selectedEnergyIds` and `target` sent correctly
+   - [ ] Select attack → Energy modal → Select energy → Target modal → Execute attack
+   - [ ] Verify both `selectedEnergyIds` and `target` sent correctly
+   - [ ] Verify correct order (energy first, then target)
 
-3. **Error Handling**
-   - Attack without energy → Server error → Energy modal → Retry
-   - Verify error handling and retry flow
+3. **Attack Flow without Energy Requirement**
+   - [ ] Select attack → No modal → Execute attack directly
+   - [ ] Verify no `selectedEnergyIds` in request
+   - [ ] Verify attack executes normally
+
+4. **Error Handling** (Future - when MatchPage error handling is added)
+   - [ ] Attack without energy → Server error → Energy modal → Retry
+   - [ ] Verify error handling and retry flow
+   - [ ] Verify error message display
 
 ## Documentation Updates Needed
 
-### Update Existing Docs
+### Update Existing Docs - ❌ NOT COMPLETED
 
-1. **API-DOCUMENTATION.md**
-   - Add `selectedEnergyIds` to ATTACK action documentation
-   - Document `ENERGY_SELECTION_REQUIRED` error response
-   - Document `damage` field in ATTACK actionData
+1. **API-DOCUMENTATION.md** - ❌ NEEDS UPDATE
+   - [ ] Add `selectedEnergyIds` to ATTACK action documentation
+   - [ ] Document `ENERGY_SELECTION_REQUIRED` error response structure
+   - [ ] Document `damage` field in ATTACK actionData
+   - [ ] Document `isKnockedOut` field in ATTACK actionData
+   - [ ] Add examples of ATTACK action with energy selection
 
-2. **UPDATES-SUMMARY.md**
-   - Add energy selection feature summary
-   - Add attack damage handling update
-   - Add join match redirect update
+2. **UPDATES-SUMMARY.md** - ❌ NEEDS UPDATE
+   - [ ] Add energy selection feature summary
+   - [ ] Add attack damage handling update
+   - [ ] Add join match redirect update
+   - [ ] Document breaking changes (if any)
 
-### Create New Docs
+### Create New Docs - ❌ NOT COMPLETED
 
-1. **MATCH-JOIN-FLOW.md**
-   - Document complete match join flow
-   - Include redirect behavior
-   - Include error handling
+1. **MATCH-JOIN-FLOW.md** - ❌ NOT CREATED
+   - [ ] Document complete match join flow
+   - [ ] Include redirect behavior
+   - [ ] Include error handling
+   - [ ] Include deck selection flow
+   - [ ] Include state transitions after join
 
-2. **ERROR-HANDLING-PATTERNS.md**
-   - Document error handling patterns
-   - Structured errors (ENERGY_SELECTION_REQUIRED)
-   - Fallback error handling
+2. **ERROR-HANDLING-PATTERNS.md** - ❌ NOT CREATED
+   - [ ] Document error handling patterns
+   - [ ] Structured errors (ENERGY_SELECTION_REQUIRED)
+   - [ ] Fallback error handling
+   - [ ] Error display patterns
+   - [ ] Retry mechanisms
 
 ## Implementation Checklist
 
@@ -211,24 +231,162 @@ This document tracks planned and completed client-side features, specifications,
 - [x] Integrate into ActionPanel
 - [x] Handle duplicate energy cards (index tracking)
 - [x] Write specification document
-- [ ] Add unit tests
-- [ ] Add integration tests
-- [ ] Update API documentation
+- [x] **VALIDATED**: All core functionality implemented correctly
+- [ ] Add unit tests for attackUtils.ts
+- [ ] Add unit tests for EnergySelectionModal
+- [ ] Add integration tests for attack flow with energy selection
+- [ ] Add integration tests for attack flow with energy + target selection
+- [ ] Update API documentation with selectedEnergyIds field
 
 ### Attack Damage Handling
 - [x] Update stateChangeDetection to use actionData.damage
 - [x] Separate attack damage from status damage
-- [x] Update MatchPage notifications
+- [x] Update MatchPage notifications (already using actionData.damage)
 - [x] Write specification document
-- [ ] Add unit tests
-- [ ] Add integration tests
-- [ ] Update API documentation
+- [x] **VALIDATED**: Implementation matches specification exactly
+- [ ] Add unit tests for stateChangeDetection attack damage logic
+- [ ] Add integration tests for damage display
+- [ ] Update API documentation with damage field in ATTACK actionData
 
 ### Join Match Redirect
 - [x] Add navigation to JoinMatchModal
 - [x] Redirect after successful join
-- [ ] Write specification document
-- [ ] Add tests
+- [x] **VALIDATED**: Navigation implemented correctly
+- [ ] Write specification document (MATCH-JOIN-FLOW.md)
+- [ ] Add tests for join match redirect flow
+
+## Implementation Validation Status
+
+### ✅ Energy Selection Feature - VALIDATED
+**Core Implementation**: ✅ Complete
+- ✅ attackUtils.ts: All 3 utility functions implemented correctly
+- ✅ EnergySelectionModal: Index-based selection, filtering, validation all working
+- ✅ ActionPanel: Energy check happens immediately, modal shown before target/confirmation
+- ✅ Duplicate energy handling: Uses index tracking, maps back to IDs correctly
+- ✅ Flow: Attack → Energy Selection → Target (if needed) → Execute
+
+**Missing Items**:
+- ❌ Unit tests for attackUtils.ts
+- ❌ Unit tests for EnergySelectionModal
+- ❌ Integration tests for complete attack flow
+- ❌ API documentation update
+- ⚠️ MatchPage error handling (optional per spec - "Future enhancement")
+
+### ✅ Attack Damage Handling - VALIDATED
+**Core Implementation**: ✅ Complete
+- ✅ stateChangeDetection.ts: Uses actionData.damage for ATTACK actions
+- ✅ stateChangeDetection.ts: Uses HP difference for non-attack changes (poison/burn)
+- ✅ MatchPage.tsx: Already uses actionData.damage directly
+- ✅ Separation: Attack damage vs status damage correctly separated
+
+**Missing Items**:
+- ❌ Unit tests for stateChangeDetection damage logic
+- ❌ Integration tests for damage display
+- ❌ API documentation update
+
+### ✅ Join Match Redirect - VALIDATED
+**Core Implementation**: ✅ Complete
+- ✅ JoinMatchModal: Navigates to match page after successful join
+- ✅ Uses ROUTES.MATCH() for navigation
+
+**Missing Items**:
+- ❌ Specification document (MATCH-JOIN-FLOW.md)
+- ❌ Tests for redirect behavior
+
+## Validation Summary
+
+### ✅ Core Implementation - VALIDATED
+
+**Energy Selection Feature:**
+- ✅ All utility functions implemented (`attackUtils.ts`)
+- ✅ EnergySelectionModal component fully functional
+- ✅ ActionPanel integration complete
+- ✅ Index-based selection for duplicate cards working
+- ✅ Flow: Attack → Energy → Target → Execute (correct order)
+
+**Attack Damage Handling:**
+- ✅ stateChangeDetection uses `actionData.damage` for attacks
+- ✅ HP difference used for non-attack changes
+- ✅ MatchPage already uses `actionData.damage` correctly
+- ✅ Proper separation of attack vs status damage
+
+**Join Match Redirect:**
+- ✅ Navigation implemented correctly
+- ✅ Redirects to match page after successful join
+
+### ❌ Missing Implementation Items
+
+**Testing:**
+- ❌ No unit tests for attackUtils.ts
+- ❌ No unit tests for EnergySelectionModal
+- ❌ No unit tests for stateChangeDetection damage logic
+- ❌ No integration tests for attack flows
+- ❌ No tests for join match redirect
+
+**Documentation:**
+- ❌ API-DOCUMENTATION.md not updated with new fields
+- ❌ UPDATES-SUMMARY.md not updated
+- ❌ MATCH-JOIN-FLOW.md specification not created
+- ❌ ERROR-HANDLING-PATTERNS.md specification not created
+
+**Optional Features (Per Spec):**
+- ⚠️ MatchPage error handling fallback (marked as "Future" in spec)
+- ⚠️ Attack availability indicators (planned feature)
+- ⚠️ Visual energy type indicators (planned feature)
+- ⚠️ Batch selection for "all" energy (planned feature)
+
+### Implementation vs Specification Compliance
+
+| Feature | Spec Requirement | Implementation Status | Notes |
+|---------|-----------------|----------------------|-------|
+| Energy detection | ✅ Required | ✅ Complete | All 3 utility functions working |
+| Energy modal | ✅ Required | ✅ Complete | Index tracking, filtering, validation |
+| ActionPanel integration | ✅ Required | ✅ Complete | Pre-check before attack execution |
+| Duplicate card handling | ✅ Required | ✅ Complete | Uses index, maps to IDs correctly |
+| Attack damage from actionData | ✅ Required | ✅ Complete | Uses actionData.damage for attacks |
+| Status damage separation | ✅ Required | ✅ Complete | Uses HP diff for non-attack changes |
+| Join match redirect | ✅ Required | ✅ Complete | Navigates after successful join |
+| Error handling fallback | ⚠️ Optional | ❌ Not implemented | Marked as "Future" in spec |
+| Unit tests | ✅ Required | ❌ Missing | No tests found |
+| Integration tests | ✅ Required | ❌ Missing | No tests found |
+| API documentation | ✅ Required | ❌ Missing | Not updated |
+
+## Next Steps
+
+### High Priority (Required for Production)
+
+1. **Add Unit Tests** (Estimated: 8-12 hours)
+   - attackUtils.ts tests
+   - EnergySelectionModal tests
+   - stateChangeDetection damage logic tests
+
+2. **Add Integration Tests** (Estimated: 6-8 hours)
+   - Complete attack flow with energy selection
+   - Attack flow with energy + target
+   - Attack flow without energy requirement
+
+3. **Update API Documentation** (Estimated: 2-3 hours)
+   - Document selectedEnergyIds field
+   - Document damage field
+   - Document ENERGY_SELECTION_REQUIRED error
+
+### Medium Priority (Recommended)
+
+4. **Create Missing Specifications** (Estimated: 4-6 hours)
+   - MATCH-JOIN-FLOW.md
+   - ERROR-HANDLING-PATTERNS.md
+
+5. **Update Existing Documentation** (Estimated: 2-3 hours)
+   - UPDATES-SUMMARY.md
+   - API-DOCUMENTATION.md
+
+### Low Priority (Enhancements)
+
+6. **Optional Features** (Per spec "Future Enhancements")
+   - MatchPage error handling fallback
+   - Attack availability indicators
+   - Visual energy type indicators
+   - Batch selection for "all" energy
 
 ## Notes
 
@@ -236,4 +394,5 @@ This document tracks planned and completed client-side features, specifications,
 - Include code examples, API structures, and testing scenarios
 - Keep specifications up-to-date as features evolve
 - Link related specifications together
+- **Current Status**: Core features implemented and validated, but missing tests and documentation updates
 
