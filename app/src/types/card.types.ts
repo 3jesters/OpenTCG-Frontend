@@ -101,9 +101,12 @@ export interface AttackPrecondition {
  * Attack effect
  */
 export interface AttackEffect {
-  type: string;
-  value?: number | string;
-  target?: string;
+  effectType: string; // e.g., 'DISCARD_ENERGY'
+  target?: string; // e.g., 'SELF', 'DEFENDING'
+  amount?: number | 'all'; // Number of energy to discard, or 'all'
+  energyType?: EnergyType; // Specific energy type required (if any)
+  value?: number | string; // Legacy field for backward compatibility
+  type?: string; // Legacy field for backward compatibility
 }
 
 /**

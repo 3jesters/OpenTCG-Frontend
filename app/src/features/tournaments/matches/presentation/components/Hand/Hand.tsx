@@ -8,6 +8,7 @@ import React, { useState, useRef, useLayoutEffect, useMemo, useEffect } from 're
 import { BarsArrowUpIcon } from '@heroicons/react/24/outline';
 import { GameCard } from '../GameCard';
 import { CardSummary } from '../../../../../../types';
+import { CardType } from '../../../../../../types/enums';
 
 interface HandProps {
   cardIds: string[];
@@ -39,7 +40,7 @@ export const Hand: React.FC<HandProps> = ({
   const [sortedCardSet, setSortedCardSet] = useState<Set<string>>(new Set());
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Sort cards by name when sorting is enabled
+  // Sort cards by type (Pokemon, Trainer, Energy) and then by name when sorting is enabled
   // New cards that join are appended at the end (not automatically sorted)
   const sortedCardIds = useMemo(() => {
     if (!isSorted || isOpponent || !cards) {
@@ -60,11 +61,33 @@ export const Hand: React.FC<HandProps> = ({
     });
 
     // Sort only the cards that were in the sorted set
+    // Sort by card type first (Pokemon, Trainer, Energy), then by name within each category
     sortedCards.sort((a, b) => {
       const cardA = cards.get(a);
       const cardB = cards.get(b);
-      const nameA = cardA?.name || '';
-      const nameB = cardB?.name || '';
+      
+      if (!cardA || !cardB) {
+        return 0;
+      }
+      
+      // Define card type order: Pokemon, Trainer, Energy
+      const typeOrder: Record<CardType, number> = {
+        [CardType.POKEMON]: 0,
+        [CardType.TRAINER]: 1,
+        [CardType.ENERGY]: 2,
+      };
+      
+      const typeA = typeOrder[cardA.cardType] ?? 999;
+      const typeB = typeOrder[cardB.cardType] ?? 999;
+      
+      // First compare by card type
+      if (typeA !== typeB) {
+        return typeA - typeB;
+      }
+      
+      // If same type, compare by name
+      const nameA = cardA.name || '';
+      const nameB = cardB.name || '';
       return nameA.localeCompare(nameB, undefined, { sensitivity: 'base' });
     });
 
@@ -146,8 +169,8 @@ export const Hand: React.FC<HandProps> = ({
               }
               shadow-sm
             `}
-            title={isSorted ? 'Disable sorting' : 'Sort cards by name'}
-            aria-label={isSorted ? 'Disable sorting' : 'Sort cards by name'}
+            title={isSorted ? 'Disable sorting' : 'Sort cards by type and name'}
+            aria-label={isSorted ? 'Disable sorting' : 'Sort cards by type and name'}
           >
             <BarsArrowUpIcon className="w-4 h-4" />
           </button>

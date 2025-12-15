@@ -18,6 +18,9 @@ import { Attack, CardSummary, CardDetail } from '../../../../../../types';
 import { TrainerSelectionRouter } from '../TrainerSelectionModals';
 import { AbilitySelectionRouter } from '../AbilitySelectionModals';
 import { needsAbilityModal } from '../../../application/utils/abilityCardUtils';
+import { getEnergyRequirement } from '../../../application/utils/attackUtils';
+import { EnergySelectionModal } from '../EnergySelectionModal';
+import { EnergyType } from '../../../../../../types/enums';
 
 // Type guard to check if card has attacks property
 const hasAttacks = (card: CardSummary | undefined): card is CardDetail => {
@@ -185,6 +188,12 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
   const [showAbilitySelection, setShowAbilitySelection] = useState(false);
   const [selectedPokemonCard, setSelectedPokemonCard] = useState<CardDetail | null>(null);
   const [selectedPokemonPosition, setSelectedPokemonPosition] = useState<PokemonPosition | null>(null);
+  const [showEnergySelection, setShowEnergySelection] = useState(false);
+  const [pendingEnergyRequirement, setPendingEnergyRequirement] = useState<{
+    requirement: { amount: number | 'all'; energyType?: EnergyType; target: 'self' | 'defending' };
+    message: string;
+    availableEnergy: string[];
+  } | null>(null);
   
   // Get active Pokemon card ID for attack selection from playerCards map
   const activePokemonCardId = playerState?.activePokemon?.cardId;
@@ -591,13 +600,16 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
   };
 
   const confirmAction = () => {
-    if (pendingAction) {
-      onAction(pendingAction.type, pendingAction.data);
-      setShowConfirmModal(false);
-      setPendingAction(null);
-      if (onClearSelection) {
-        onClearSelection();
-      }
+    if (!pendingAction) return;
+
+    // Energy selection should have already been handled in handleAttackSelection
+    // If we reach here, energy was already selected or not required
+    // Execute action normally
+    onAction(pendingAction.type, pendingAction.data);
+    setShowConfirmModal(false);
+    setPendingAction(null);
+    if (onClearSelection) {
+      onClearSelection();
     }
   };
 
@@ -606,7 +618,9 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
     setShowTargetModal(false);
     setShowTargetPlayerModal(false);
     setShowAttackSelection(false);
+    setShowEnergySelection(false);
     setPendingAction(null);
+    setPendingEnergyRequirement(null);
     setSelectedTarget(null);
     setSelectedTargetPlayer(null);
     setSelectedAttackIndex(null);
@@ -650,6 +664,48 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
     setSelectedAttackIndex(attackIndex);
     setShowAttackSelection(false);
 
+    // Check if energy selection is required
+    const energyRequirement = getEnergyRequirement(selectedAttack);
+    
+    if (energyRequirement) {
+      // Get attached energy from active Pokemon
+      const attachedEnergy = playerState?.activePokemon?.attachedEnergy || [];
+      
+      // Filter by energy type if required
+      let availableEnergy = attachedEnergy;
+      if (energyRequirement.energyType) {
+        availableEnergy = attachedEnergy.filter((energyId) => {
+          const card = playerCards?.get(energyId);
+          if (!card || !('energyType' in card)) return false;
+          return (card as CardDetail).energyType === energyRequirement.energyType;
+        });
+      }
+      
+      // Show energy selection modal immediately
+      setPendingEnergyRequirement({
+        requirement: energyRequirement,
+        message: `This attack requires discarding ${energyRequirement.amount === 'all' ? 'all' : energyRequirement.amount} ${energyRequirement.energyType || ''} Energy card(s)`,
+        availableEnergy,
+      });
+      
+      // Store pending action for after energy selection
+      const actionData: ActionData = { attackIndex };
+      
+      // Check if target is needed (for after energy selection)
+      if (attackNeedsTarget(selectedAttack)) {
+        setPendingAction({
+          type: PlayerActionType.ATTACK,
+          data: actionData,
+        });
+      } else {
+        setPendingAction({ type: PlayerActionType.ATTACK, data: actionData });
+      }
+      
+      setShowEnergySelection(true);
+      return;
+    }
+
+    // No energy selection required, proceed with normal flow
     // Check if target is needed
     if (attackNeedsTarget(selectedAttack)) {
       // Show target selection for bench Pokemon
@@ -1188,6 +1244,92 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
             setShowAbilitySelection(false);
             setSelectedPokemonCard(null);
             setSelectedPokemonPosition(null);
+          }}
+          onCardDoubleClick={onCardDoubleClick}
+        />
+      )}
+
+      {/* Energy Selection Modal */}
+      {showEnergySelection && pendingEnergyRequirement && pendingAction && (
+        <EnergySelectionModal
+          isOpen={showEnergySelection}
+          requirement={pendingEnergyRequirement.requirement}
+          availableEnergy={pendingEnergyRequirement.availableEnergy}
+          playerCards={playerCards}
+          message={pendingEnergyRequirement.message}
+          onConfirm={(selectedEnergyIds) => {
+            // Update action data with selected energy IDs
+            const updatedActionData: ActionData = {
+              ...pendingAction.data,
+              selectedEnergyIds,
+            };
+            
+            // Check if target selection is still needed
+            if (pendingAction.data.target) {
+              // Target already selected, proceed to confirmation
+              setPendingAction({ ...pendingAction, data: updatedActionData });
+              setShowEnergySelection(false);
+              setPendingEnergyRequirement(null);
+              setShowConfirmModal(true);
+            } else {
+              // Check if target is needed
+              const activeCard = activePokemonCardId 
+                ? playerCards?.get(activePokemonCardId)
+                : undefined;
+              
+              if (hasAttacks(activeCard) && activeCard.attacks && pendingAction.data.attackIndex !== undefined) {
+                const attackIndex = pendingAction.data.attackIndex as number;
+                const attack = activeCard.attacks[attackIndex];
+                
+                if (attack && attackNeedsTarget(attack)) {
+                  // Need target selection after energy selection
+                  setPendingAction({ ...pendingAction, data: updatedActionData });
+                  setShowEnergySelection(false);
+                  setPendingEnergyRequirement(null);
+                  setShowTargetModal(true);
+                } else if (attack) {
+                  // No target needed, execute attack directly with energy selection
+                  onAction(pendingAction.type, updatedActionData);
+                  
+                  // Reset state
+                  setShowEnergySelection(false);
+                  setPendingEnergyRequirement(null);
+                  setPendingAction(null);
+                  if (onClearSelection) {
+                    onClearSelection();
+                  }
+                } else {
+                  // Attack not found, fallback: execute attack with energy selection
+                  onAction(pendingAction.type, updatedActionData);
+                  
+                  // Reset state
+                  setShowEnergySelection(false);
+                  setPendingEnergyRequirement(null);
+                  setPendingAction(null);
+                  if (onClearSelection) {
+                    onClearSelection();
+                  }
+                }
+              } else {
+                // Fallback: execute attack with energy selection
+                onAction(pendingAction.type, updatedActionData);
+                
+                // Reset state
+                setShowEnergySelection(false);
+                setPendingEnergyRequirement(null);
+                setPendingAction(null);
+                if (onClearSelection) {
+                  onClearSelection();
+                }
+              }
+            }
+          }}
+          onCancel={() => {
+            // Cancel energy selection - reset state
+            setShowEnergySelection(false);
+            setPendingEnergyRequirement(null);
+            setPendingAction(null);
+            setSelectedAttackIndex(null);
           }}
           onCardDoubleClick={onCardDoubleClick}
         />

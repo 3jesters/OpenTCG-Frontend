@@ -12,13 +12,17 @@ import { ApiQueryParams, ApiRequestBody } from '../types/common.types';
  * Custom error class for API errors
  */
 export class ApiClientError extends Error {
+  public data?: unknown; // Full error response data (for structured errors like ENERGY_SELECTION_REQUIRED)
+
   constructor(
     public statusCode: number,
     message: string,
-    public error: string = 'ApiError'
+    public error: string = 'ApiError',
+    data?: unknown
   ) {
     super(message);
     this.name = 'ApiClientError';
+    this.data = data;
   }
 }
 
@@ -60,14 +64,15 @@ export class ApiClient {
   /**
    * Handle and transform API errors
    */
-  private handleError(error: AxiosError<ApiError>): ApiClientError {
+  private handleError(error: AxiosError<ApiError & { requirement?: unknown; availableEnergy?: unknown }>): ApiClientError {
     if (error.response) {
       // Server responded with error status
       const apiError = error.response.data;
       return new ApiClientError(
         apiError.statusCode || error.response.status,
         apiError.message || 'An error occurred',
-        apiError.error || 'Unknown Error'
+        apiError.error || 'Unknown Error',
+        error.response.data // Preserve full error data for structured errors
       );
     }
 
