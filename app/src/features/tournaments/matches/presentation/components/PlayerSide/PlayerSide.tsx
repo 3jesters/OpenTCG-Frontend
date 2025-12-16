@@ -123,17 +123,24 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
                       ${isClickable ? 'cursor-pointer hover:scale-105 transition-transform' : ''}
                     `}
                     onClick={() => {
-                      // If active Pokemon has actions available, treat it as a card selection
-                      if (hasActivePokemonActions && onCardClick) {
+                      // Priority 1: If this is the same card that's already selected, allow deselection
+                      if (isActiveSelected && onCardClick) {
                         onCardClick(activePokemon.cardId, activeInstanceKey);
                         return;
                       }
                       
-                      // Otherwise, handle as target click if highlighted
+                      // Priority 2: If Pokemon is highlighted as a target, handle as target click
+                      // This takes precedence over card selection when a card is already selected
                       if (onTargetClick && isActiveHighlightable) {
                         // Use the active instance key or ACTIVE_POSITION if that's what's highlighted
                         const targetKey = isTargetHighlightable(activeInstanceKey) ? activeInstanceKey : 'ACTIVE_POSITION';
                         onTargetClick(targetKey);
+                        return;
+                      }
+                      
+                      // Priority 3: If active Pokemon has actions available and no card is selected, treat it as a card selection
+                      if (hasActivePokemonActions && onCardClick && !selectedCardInstance) {
+                        onCardClick(activePokemon.cardId, activeInstanceKey);
                       }
                     }}
                   >
@@ -146,7 +153,7 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
                         maxHp,
                       }}
                       isFaceDown={false}
-                      isSelectable={!!onCardClick}
+                      isSelectable={!!onCardClick && (!isActiveHighlightable || isActiveSelected) && (!selectedCardInstance || isActiveSelected)}
                       isSelected={isActiveSelected}
                       isHighlightable={isActiveHighlightable}
                       onDoubleClick={activePokemon.cardId ? () => onCardDoubleClick?.(activePokemon.cardId) : undefined}
@@ -230,8 +237,23 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
                       ${onTargetClick && isHighlightable ? 'cursor-pointer hover:scale-105 transition-transform' : ''}
                     `}
                     onClick={() => {
+                      // Priority 1: If this is the same card that's already selected, allow deselection
+                      if (isSelected && onCardClick) {
+                        onCardClick(pokemon.cardId, instanceKey);
+                        return;
+                      }
+                      
+                      // Priority 2: If Pokemon is highlighted as a target, handle as target click
+                      // This prevents card selection when a card (energy, evolution, trainer) is already selected
                       if (onTargetClick && isHighlightable) {
                         onTargetClick(instanceKey);
+                        return;
+                      }
+                      
+                      // Priority 3: If not highlighted and card click is available, allow card selection
+                      // (but only if no card is currently selected)
+                      if (onCardClick && !selectedCardInstance) {
+                        onCardClick(pokemon.cardId, instanceKey);
                       }
                     }}
                   >
@@ -240,7 +262,7 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
                       card={card}
                       pokemon={pokemonWithCorrectHp}
                       isFaceDown={false}
-                      isSelectable={!!onCardClick}
+                      isSelectable={!!onCardClick && (!isHighlightable || isSelected) && (!selectedCardInstance || isSelected)}
                       isSelected={isSelected}
                       isHighlightable={isHighlightable}
                       onDoubleClick={card ? () => onCardDoubleClick?.(pokemon.cardId) : undefined}

@@ -319,6 +319,16 @@ export const MatchPage: React.FC = () => {
 
       // Validate target is in highlightable targets
       if (!selectionState.highlightableTargets.includes(targetInstanceKey)) {
+        // If clicking a highlighted target that's not in the list, it might be a deselection attempt
+        // Check if this is the same instance as the selected card (shouldn't happen, but handle gracefully)
+        if (selectionState.selectedCardInstance === targetInstanceKey) {
+          handleClearSelection();
+          messageStore.addMessage(MessageType.INFO, 'Card deselected', {
+            title: 'Selection',
+          });
+          return;
+        }
+        
         let errorMessage = 'Invalid target selected. ';
         if (selectionState.highlightableTargets.length === 0) {
           errorMessage += 'No valid targets are available for this action.';
