@@ -245,7 +245,7 @@ export const CoinFlipModal: React.FC<CoinFlipModalProps> = ({
           </h3>
           {/* Only show close button when coin flip is completed or not required, and not STATUS_CHECK */}
           {onClose && 
-           coinFlipState.status === 'COMPLETED' && 
+           isCompleted && 
            !isFlipping && 
            !isAnimating &&
            coinFlipState.context !== 'STATUS_CHECK' && (
@@ -468,10 +468,18 @@ export const CoinFlipModal: React.FC<CoinFlipModalProps> = ({
           </div>
         )}
         
-        {/* Results State for non-STATUS_CHECK */}
-        {isCompleted && coinFlipState.context !== 'STATUS_CHECK' && (
-          <div className="text-center">
-            <p className="text-gray-600 text-sm">Coin flip completed</p>
+        {/* Results State for non-STATUS_CHECK - Show button when results are available */}
+        {coinFlipState.results.length > 0 && coinFlipState.context !== 'STATUS_CHECK' && (
+          <div className="text-center mt-4">
+            <p className="text-gray-600 text-sm mb-4">Coin flip completed</p>
+            {onClose && (
+              <button
+                onClick={onClose}
+                className="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors shadow-md"
+              >
+                Continue
+              </button>
+            )}
           </div>
         )}
       </div>

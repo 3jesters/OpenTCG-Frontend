@@ -364,16 +364,23 @@ export const MatchPage: React.FC = () => {
           if (targetInstanceKey.startsWith('active-')) {
             actionData.target = PokemonPosition.ACTIVE;
           } else if (targetInstanceKey.startsWith('bench-')) {
-            // Extract instance ID from target
-            const benchInstanceMatch = targetInstanceKey.match(/bench-([^-]+)-/);
-            if (benchInstanceMatch) {
-              // Find the bench position
-              const pokemon = currentMatchState.playerState.bench?.find(
-                (p) => p.instanceId === benchInstanceMatch[1]
-              );
-              if (pokemon) {
-                actionData.target = pokemon.position;
+            // Find pokemon by matching the full instanceKey format: bench-{instanceId}-{cardId}
+            // This avoids issues with instanceIds that contain dashes
+            const pokemon = currentMatchState.playerState.bench?.find(
+              (p) => {
+                const expectedInstanceKey = `bench-${p.instanceId}-${p.cardId}`;
+                return expectedInstanceKey === targetInstanceKey;
               }
+            );
+            if (pokemon) {
+              actionData.target = pokemon.position;
+            } else {
+              // Pokemon not found
+              handleClearSelection();
+              messageStore.addMessage(MessageType.ERROR, 'Could not find target Pokemon. Please try selecting the Pokemon again.', {
+                title: 'Target Error',
+              });
+              return;
             }
           }
           break;
@@ -385,27 +392,86 @@ export const MatchPage: React.FC = () => {
           if (targetInstanceKey.startsWith('active-')) {
             actionData.target = PokemonPosition.ACTIVE;
           } else if (targetInstanceKey.startsWith('bench-')) {
-            const benchInstanceMatch = targetInstanceKey.match(/bench-([^-]+)-/);
-            if (benchInstanceMatch) {
-              const pokemon = currentMatchState.playerState.bench?.find(
-                (p) => p.instanceId === benchInstanceMatch[1]
-              );
-              if (pokemon) {
-                actionData.target = pokemon.position;
+            // Find pokemon by matching the full instanceKey format: bench-{instanceId}-{cardId}
+            // This avoids issues with instanceIds that contain dashes
+            const pokemon = currentMatchState.playerState.bench?.find(
+              (p) => {
+                const expectedInstanceKey = `bench-${p.instanceId}-${p.cardId}`;
+                return expectedInstanceKey === targetInstanceKey;
               }
+            );
+            
+            if (pokemon) {
+              // Use position from pokemon if available, otherwise calculate from bench index
+              if (pokemon.position) {
+                actionData.target = pokemon.position;
+              } else {
+                // Fallback: calculate position from bench index
+                const benchIndex = currentMatchState.playerState.bench?.findIndex(
+                  (p) => p.instanceId === pokemon.instanceId
+                );
+                if (benchIndex !== undefined && benchIndex >= 0 && benchIndex < 5) {
+                  actionData.target = `BENCH_${benchIndex}` as PokemonPosition;
+                  // Log warning in development
+                  if (process.env.NODE_ENV === 'development') {
+                    console.warn(
+                      `[MatchPage] Pokemon position missing for instanceId ${pokemon.instanceId}, ` +
+                      `calculated from bench index: ${actionData.target}`
+                    );
+                  }
+                } else {
+                  // Could not determine position
+                  handleClearSelection();
+                  messageStore.addMessage(MessageType.ERROR, 'Could not determine target Pokemon position. Please try again.', {
+                    title: 'Target Error',
+                  });
+                  return;
+                }
+              }
+            } else {
+              // Pokemon not found in bench
+              if (process.env.NODE_ENV === 'development') {
+                console.error(
+                  `[MatchPage] Pokemon not found in bench for targetInstanceKey: ${targetInstanceKey}. ` +
+                  `Bench pokemon instanceKeys: ${currentMatchState.playerState.bench?.map(p => `bench-${p.instanceId}-${p.cardId}`).join(', ')}`
+                );
+              }
+              handleClearSelection();
+              messageStore.addMessage(MessageType.ERROR, 'Could not find target Pokemon. Please try selecting the Pokemon again.', {
+                title: 'Target Error',
+              });
+              return;
             }
+          } else {
+            // Target is neither active nor bench
+            handleClearSelection();
+            messageStore.addMessage(MessageType.ERROR, 'Invalid target. Please select an active Pokemon or a bench Pokemon.', {
+              title: 'Target Error',
+            });
+            return;
           }
           break;
 
         case PlayerActionType.RETREAT:
           // Target is the bench Pokemon to retreat to
-          const retreatMatch = targetInstanceKey.match(/bench-([^-]+)-/);
-          if (retreatMatch) {
+          // Find pokemon by matching the full instanceKey format: bench-{instanceId}-{cardId}
+          // This avoids issues with instanceIds that contain dashes
+          if (targetInstanceKey.startsWith('bench-')) {
             const pokemon = currentMatchState.playerState.bench?.find(
-              (p) => p.instanceId === retreatMatch[1]
+              (p) => {
+                const expectedInstanceKey = `bench-${p.instanceId}-${p.cardId}`;
+                return expectedInstanceKey === targetInstanceKey;
+              }
             );
             if (pokemon) {
               actionData.target = pokemon.position;
+            } else {
+              // Pokemon not found
+              handleClearSelection();
+              messageStore.addMessage(MessageType.ERROR, 'Could not find target Pokemon. Please try selecting the Pokemon again.', {
+                title: 'Target Error',
+              });
+              return;
             }
           }
           break;
@@ -436,6 +502,24 @@ export const MatchPage: React.FC = () => {
             title: 'Action Error',
           });
           return;
+      }
+
+      // Validate required fields before executing
+      if (selectionState.selectionMode === PlayerActionType.ATTACH_ENERGY) {
+        if (!actionData.energyCardId) {
+          handleClearSelection();
+          messageStore.addMessage(MessageType.ERROR, 'Energy card ID is missing. Please try selecting the energy card again.', {
+            title: 'Action Error',
+          });
+          return;
+        }
+        if (!actionData.target) {
+          handleClearSelection();
+          messageStore.addMessage(MessageType.ERROR, 'Target Pokemon is required. Please select a Pokemon to attach energy to.', {
+            title: 'Action Error',
+          });
+          return;
+        }
       }
 
       // Execute action

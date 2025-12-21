@@ -1187,6 +1187,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
         <TrainerSelectionRouter
           isOpen={showTrainerSelection}
           trainerCard={selectedTrainerCard}
+          actualCardId={selectedCardId || undefined} // Use actual cardId from hand/match state
           playerState={playerState}
           opponentState={opponentState}
           playerCards={playerCards as Map<string, CardDetail> | undefined}

@@ -32,6 +32,7 @@ import { useMatchContext } from '../../../../application/state/MatchContext';
 interface TrainerSelectionRouterProps {
   isOpen: boolean;
   trainerCard: CardDetail;
+  actualCardId?: string; // Actual cardId from hand/match state (may differ from trainerCard.cardId)
   playerState?: PlayerState;
   opponentState?: OpponentState;
   playerCards?: Map<string, CardDetail>;
@@ -46,6 +47,7 @@ interface TrainerSelectionRouterProps {
 export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
   isOpen,
   trainerCard,
+  actualCardId,
   playerState,
   opponentState,
   playerCards,
@@ -57,13 +59,15 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
   onCardDoubleClick,
 }) => {
   const { currentPlayerIdentifier } = useMatchContext();
+  // Use actualCardId from hand/match state if provided, otherwise fallback to trainerCard.cardId
+  const cardIdToUse = actualCardId || trainerCard.cardId;
   const [currentStep, setCurrentStep] = useState<'coinFlip' | 'playerSelection' | 'cardSelection' | 'complete'>('cardSelection');
   const [selectedTargetPlayer, setSelectedTargetPlayer] = useState<PlayerIdentifier | null>(null);
   const [currentSelectionIndex, setCurrentSelectionIndex] = useState(0);
   const [selectedPokemonPosition, setSelectedPokemonPosition] = useState<PokemonPosition | null>(null);
   const [isCompleting, setIsCompleting] = useState(false); // Guard to prevent double completion
   const [collectedData, setCollectedData] = useState<ActionData>({
-    cardId: trainerCard.cardId,
+    cardId: cardIdToUse,
   });
 
   // Get selection requirements
@@ -85,9 +89,9 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
       setCurrentSelectionIndex(0);
       setSelectedPokemonPosition(null);
       setIsCompleting(false); // Reset completion guard
-      setCollectedData({ cardId: trainerCard.cardId });
+      setCollectedData({ cardId: cardIdToUse });
     }
-  }, [isOpen, trainerCard.cardId]);
+  }, [isOpen, cardIdToUse]);
 
   // If no requirements (no effects or empty array) OR no selections needed, submit immediately
   useEffect(() => {
@@ -98,7 +102,7 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
     if (shouldAutoSubmit) {
       // No selections needed - submit immediately
       const actionData: ActionData = {
-        cardId: trainerCard.cardId,
+        cardId: cardIdToUse,
       };
       // Add instanceId to ensure only one instance is played
       if (trainerCard.instanceId) {
@@ -107,7 +111,7 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
       onComplete(actionData);
       onClose();
     }
-  }, [isOpen, requirements, currentPlayerIdentifier, trainerCard.cardId, trainerCard.instanceId, onComplete, onClose]);
+  }, [isOpen, requirements, currentPlayerIdentifier, cardIdToUse, trainerCard.instanceId, onComplete, onClose]);
 
   // Check if coin flip is needed
   useEffect(() => {
@@ -549,7 +553,7 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
         return (
           <HandCardsSelectionModal
             {...commonProps}
-            excludeCardId={trainerCard.cardId} // Exclude the trainer card that triggered this selection
+            excludeCardId={cardIdToUse} // Exclude the trainer card that triggered this selection
             onSelect={(cardId) =>
               handleSelectionComplete(currentSelection, cardId)
             }
