@@ -135,6 +135,7 @@ export const CoinFlipModal: React.FC<CoinFlipModalProps> = ({
     };
   }, [coinFlipState]);
 
+
   if (!isOpen || !coinFlipState) {
     return null;
   }
@@ -243,9 +244,9 @@ export const CoinFlipModal: React.FC<CoinFlipModalProps> = ({
               ? 'Confusion Check'
               : 'Coin Flip'}
           </h3>
-          {/* Only show close button when coin flip is completed or not required, and not STATUS_CHECK */}
+          {/* Show close button when results are available (for non-STATUS_CHECK) or when completed */}
           {onClose && 
-           isCompleted && 
+           coinFlipState.results.length > 0 && 
            !isFlipping && 
            !isAnimating &&
            coinFlipState.context !== 'STATUS_CHECK' && (

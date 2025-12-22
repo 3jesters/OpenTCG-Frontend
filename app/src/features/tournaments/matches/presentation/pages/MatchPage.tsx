@@ -7,7 +7,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMatchState, useMatchActions, useStartMatch, useMatchDecks } from '../../application/hooks';
-import { PlayerActionType, PokemonPosition, CoinFlipResult, PlayerIdentifier, MatchState } from '../../domain/types/match.types';
+import { PlayerActionType, PokemonPosition, CoinFlipResult, PlayerIdentifier, MatchState, CoinFlipState } from '../../domain/types/match.types';
 import { CardDetail, CardSummary } from '../../../../../types';
 import { ActionData } from '../../../../../shared/types/common.types';
 import { SelectionState } from '../../domain/types/selection.types';
@@ -51,6 +51,7 @@ export const MatchPage: React.FC = () => {
   const [selectedCardDetail, setSelectedCardDetail] = useState<CardDetail | null>(null);
   const [showPrizeSelection, setShowPrizeSelection] = useState(false);
   const [showCoinFlipModal, setShowCoinFlipModal] = useState(false);
+  const [storedCoinFlipState, setStoredCoinFlipState] = useState<CoinFlipState | null>(null); // Store coinFlipState when results appear
   const [showCoinTossResultModal, setShowCoinTossResultModal] = useState(false);
   const [showDiscardPileModal, setShowDiscardPileModal] = useState(false);
   const [discardPileModalTarget, setDiscardPileModalTarget] = useState<'PLAYER' | 'OPPONENT'>('PLAYER');
@@ -58,6 +59,8 @@ export const MatchPage: React.FC = () => {
   const previousCoinTossResultRef = useRef<PlayerIdentifier | null | undefined>(undefined);
   const previousCurrentPlayerRef = useRef<PlayerIdentifier | null | undefined>(undefined);
   const hasInitializedRefsRef = useRef<boolean>(false);
+  const justExecutedCoinFlipRef = useRef<boolean>(false); // Track if we just executed a coin flip
+  const dismissedLastActionRef = useRef<string | null>(null); // Track which lastAction we've dismissed to prevent reopening
 
   // Invalidate and refetch all match-related cache on mount
   useEffect(() => {
@@ -223,6 +226,16 @@ export const MatchPage: React.FC = () => {
   );
 
   /**
+   * Normalize cardId format to ensure double dashes before the number
+   * Example: "pokemon-base-set-v1.0-staryu-67" -> "pokemon-base-set-v1.0-staryu--67"
+   */
+  const normalizeCardId = useCallback((cardId: string): string => {
+    // Pattern: find single dash followed by digits at the end
+    // Replace with double dash before the number
+    return cardId.replace(/-(\d+)$/, '--$1');
+  }, []);
+
+  /**
    * Handle card click - select card and determine targets
    */
   const handleCardClick = useCallback(
@@ -349,7 +362,8 @@ export const MatchPage: React.FC = () => {
       // Add target based on action type
       switch (selectionState.selectionMode) {
         case PlayerActionType.PLAY_POKEMON:
-          actionData.cardId = selectionState.selectedCard.cardId;
+          // Normalize cardId to ensure double dashes before the number (server requirement)
+          actionData.cardId = normalizeCardId(selectionState.selectedCard.cardId);
           // Extract bench position from target (e.g., "BENCH_0")
           const benchMatch = targetInstanceKey.match(/BENCH_(\d+)/);
           if (benchMatch) {
@@ -359,7 +373,8 @@ export const MatchPage: React.FC = () => {
 
         case PlayerActionType.EVOLVE_POKEMON:
           // EVOLVE_POKEMON uses evolutionCardId per guide
-          actionData.evolutionCardId = selectionState.selectedCard.cardId;
+          // Normalize cardId to ensure double dashes before the number (server requirement)
+          actionData.evolutionCardId = normalizeCardId(selectionState.selectedCard.cardId);
           // Target is the Pokemon to evolve (active or bench)
           if (targetInstanceKey.startsWith('active-')) {
             actionData.target = PokemonPosition.ACTIVE;
@@ -387,7 +402,8 @@ export const MatchPage: React.FC = () => {
 
         case PlayerActionType.ATTACH_ENERGY:
           // ATTACH_ENERGY uses energyCardId per guide
-          actionData.energyCardId = selectionState.selectedCard.cardId;
+          // Normalize cardId to ensure double dashes before the number (server requirement)
+          actionData.energyCardId = normalizeCardId(selectionState.selectedCard.cardId);
           // Target is the Pokemon to attach energy to
           if (targetInstanceKey.startsWith('active-')) {
             actionData.target = PokemonPosition.ACTIVE;
@@ -477,7 +493,8 @@ export const MatchPage: React.FC = () => {
           break;
 
         case PlayerActionType.SET_ACTIVE_POKEMON:
-          actionData.cardId = selectionState.selectedCard.cardId;
+          // Normalize cardId to ensure double dashes before the number (server requirement)
+          actionData.cardId = normalizeCardId(selectionState.selectedCard.cardId);
           // Target is the active position
           // Handle both placeholder click and existing active Pokemon click
           if (targetInstanceKey === 'ACTIVE_POSITION' || targetInstanceKey.startsWith('active-')) {
@@ -608,7 +625,9 @@ export const MatchPage: React.FC = () => {
       if (!matchId || !playerId) return;
 
       try {
-        const actionData = buildSetActivePokemonAction(cardId);
+        // Normalize cardId to ensure double dashes before the number (server requirement)
+        const normalizedCardId = normalizeCardId(cardId);
+        const actionData = buildSetActivePokemonAction(normalizedCardId);
         await execute(matchId, playerId, PlayerActionType.SET_ACTIVE_POKEMON, actionData);
         // Don't close modal immediately - wait for state update to check if phase changed
         messageStore.addMessage(MessageType.SUCCESS, 'Active Pokemon selected', {
@@ -671,6 +690,21 @@ export const MatchPage: React.FC = () => {
     return undefined;
   }, [currentMatchState, myPlayerIdentifier]);
 
+  // Watch coinFlipState and store it when results appear (separate effect to catch results before they're cleared)
+  useEffect(() => {
+    if (!currentMatchState) return;
+    const coinFlipState = currentMatchState.coinFlipState;
+    
+    // Store coinFlipState immediately when results appear
+    if (coinFlipState && coinFlipState.results.length > 0) {
+      setStoredCoinFlipState(coinFlipState);
+    } else if (coinFlipState === null && storedCoinFlipState) {
+      // State was cleared but we have stored results - keep stored state
+      // Don't clear stored state - keep it so modal can show results
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentMatchState]);
+
   // Detect coin flip requirement and auto-open modal
   // Also handles sleep wake-up at turn start and confusion checks
   useEffect(() => {
@@ -703,25 +737,43 @@ export const MatchPage: React.FC = () => {
       coinFlipState.results.length === 0 &&
       currentMatchState.availableActions.includes('GENERATE_COIN_FLIP');
 
+    // Store coinFlipState when results appear, so we can show them even after server clears it
+    // Also check if we just executed a coin flip and results appeared
+    if (coinFlipState && coinFlipState.results.length > 0) {
+      setStoredCoinFlipState(coinFlipState);
+      justExecutedCoinFlipRef.current = false; // Reset flag after capturing results
+      // Ensure modal stays open when results appear
+      if (!showCoinFlipModal) {
+        setShowCoinFlipModal(true);
+      }
+    } else if (justExecutedCoinFlipRef.current && coinFlipState === null) {
+      // We just executed a coin flip but results haven't appeared yet - wait for next update
+      // Keep modal open and wait for results
+      setShowCoinFlipModal(true);
+      return undefined; // Don't continue to closing logic
+    }
     if (needsSleepWakeUp || needsCoinFlip) {
       setShowCoinFlipModal(true);
+      setStoredCoinFlipState(null); // Reset when opening for new flip
       return undefined;
-    } else if (coinFlipState === null || (coinFlipState !== undefined && coinFlipState.status === 'COMPLETED')) {
-      // Close modal when coin flip is completed, but wait a bit to show results
-      // For STATUS_CHECK, wait longer to show result message
-      const waitTime = coinFlipState?.context === 'STATUS_CHECK' ? 3000 : 2000;
-      const timer = setTimeout(() => {
-        setShowCoinFlipModal(false);
-      }, waitTime);
-      return () => clearTimeout(timer);
     } else if (coinFlipState && coinFlipState.results.length > 0) {
       // Results are available, keep modal open to show them
+      // User must manually close via Continue/X button
       setShowCoinFlipModal(true);
+      return undefined;
+    } else if (coinFlipState === null) {
+      // No coin flip state - keep modal open if we have stored results (user needs to see them)
+      if (storedCoinFlipState && storedCoinFlipState.results.length > 0 && showCoinFlipModal) {
+        // Keep modal open - user needs to manually close after seeing results
+        return undefined;
+      }
+      setShowCoinFlipModal(false);
+      setStoredCoinFlipState(null); // Reset when closing
       return undefined;
     }
 
     return undefined;
-  }, [currentMatchState, myPlayerIdentifier]);
+  }, [currentMatchState, myPlayerIdentifier, showCoinFlipModal, storedCoinFlipState]);
 
   // Detect coin toss result (for initial setup coin toss)
   // Coin toss happens automatically when the first player confirms during FIRST_PLAYER_SELECTION
@@ -777,7 +829,15 @@ export const MatchPage: React.FC = () => {
     if (!matchId || !playerId) return;
 
     try {
-      await execute(matchId, playerId, PlayerActionType.GENERATE_COIN_FLIP, {});
+      justExecutedCoinFlipRef.current = true; // Mark that we just executed a coin flip
+      const response = await execute(matchId, playerId, PlayerActionType.GENERATE_COIN_FLIP, {});
+      
+      // Store coinFlipState from response if it has results
+      if (response.coinFlipState && response.coinFlipState.results.length > 0) {
+        setStoredCoinFlipState(response.coinFlipState);
+        setShowCoinFlipModal(true); // Ensure modal stays open
+      }
+      
       messageStore.addMessage(MessageType.INFO, 'Coin flip executed', {
         title: 'Coin Flip',
       });
@@ -791,11 +851,18 @@ export const MatchPage: React.FC = () => {
   }, [matchId, playerId, execute]);
 
   // Display coin flip results when available
+  // Also check lastAction for coin flip results and construct coinFlipState if needed
   useEffect(() => {
     if (!currentMatchState?.lastAction) return;
 
     const lastAction = currentMatchState.lastAction;
     const actionData = lastAction.actionData;
+    
+    // Reset dismissed flag if this is a new lastAction (different from the dismissed one)
+    const lastActionId = lastAction.actionId || `${lastAction.actionType}-${lastAction.timestamp}`;
+    if (dismissedLastActionRef.current !== lastActionId) {
+      dismissedLastActionRef.current = null; // Reset dismissed flag for new actions
+    }
     
     // Type guard for action data with coin flip results
     interface ActionDataWithCoinFlip {
@@ -819,6 +886,46 @@ export const MatchPage: React.FC = () => {
       const coinFlipResults = actionData.coinFlipResults;
       
       if (coinFlipResults && coinFlipResults.length > 0) {
+        // Check if we need to construct a coinFlipState from lastAction
+        // This happens when results appear in lastAction but coinFlipState is null or doesn't have results
+        const currentCoinFlipState = currentMatchState.coinFlipState;
+        const hasResultsInState = (currentCoinFlipState?.results?.length ?? 0) > 0;
+        const storedHasResults = (storedCoinFlipState?.results?.length ?? 0) > 0;
+        
+        // Check if user has already dismissed this lastAction (to prevent reopening after manual close)
+        const lastActionId = lastAction.actionId || `${lastAction.actionType}-${lastAction.timestamp}`;
+        const wasDismissed = dismissedLastActionRef.current === lastActionId;
+        
+        // If coinFlipState doesn't have results but lastAction does, construct one
+        // Also check if we don't already have stored results (to avoid duplicate modals)
+        // And check if user hasn't manually dismissed this action
+        if (!hasResultsInState && !storedHasResults && !wasDismissed) {
+          // Use current coinFlipState as base if available, otherwise construct from context
+          const baseState = currentCoinFlipState || {
+            status: 'FLIP_RESULT' as const,
+            context: lastAction.actionType === PlayerActionType.ATTACK ? 'ATTACK' as const : 'ABILITY' as const,
+            configuration: {
+              countType: 'FIXED' as const,
+              fixedCount: coinFlipResults.length,
+              damageCalculationType: 'BASE_DAMAGE' as const,
+              baseDamage: 0,
+            },
+            results: [],
+          };
+          
+          // Create coinFlipState with results
+          const coinFlipStateWithResults: CoinFlipState = {
+            ...baseState,
+            status: 'FLIP_RESULT',
+            results: coinFlipResults,
+          };
+          
+          // Store it and open modal
+          setStoredCoinFlipState(coinFlipStateWithResults);
+          setShowCoinFlipModal(true);
+          justExecutedCoinFlipRef.current = false; // Reset flag
+        }
+        
         const resultsText = coinFlipResults
           .map((r, idx) => `Flip ${idx + 1}: ${r.result === 'heads' ? 'Heads' : 'Tails'}`)
           .join(', ');
@@ -843,7 +950,7 @@ export const MatchPage: React.FC = () => {
         }
       }
     }
-  }, [currentMatchState?.lastAction]);
+  }, [currentMatchState?.lastAction, currentMatchState?.coinFlipState, storedCoinFlipState?.results?.length]);
 
   /**
    * Handle card double click - show card details
@@ -1047,15 +1154,24 @@ export const MatchPage: React.FC = () => {
       {currentMatchState && (
         <CoinFlipModal
           isOpen={showCoinFlipModal}
-          coinFlipState={currentMatchState.coinFlipState || null}
+          coinFlipState={currentMatchState.coinFlipState || storedCoinFlipState || null}
           onFlip={handleCoinFlip}
           onClose={() => {
-            // Only allow closing if not STATUS_CHECK or if completed
-            const coinFlipState = currentMatchState.coinFlipState;
-            if (!coinFlipState || 
+            // Allow closing - user clicked Continue/X button
+            const coinFlipState = currentMatchState.coinFlipState || storedCoinFlipState;
+            const shouldClose = !coinFlipState || 
                 coinFlipState.context !== 'STATUS_CHECK' || 
-                coinFlipState.status === 'COMPLETED') {
+                (coinFlipState.context === 'STATUS_CHECK' && coinFlipState.results.length > 0);
+            if (shouldClose) {
               setShowCoinFlipModal(false);
+              setStoredCoinFlipState(null); // Clear stored state when closing
+              
+              // Mark this lastAction as dismissed to prevent reopening
+              if (currentMatchState?.lastAction) {
+                const lastActionId = currentMatchState.lastAction.actionId || 
+                  `${currentMatchState.lastAction.actionType}-${currentMatchState.lastAction.timestamp}`;
+                dismissedLastActionRef.current = lastActionId;
+              }
             }
           }}
           isFlipping={isExecuting}

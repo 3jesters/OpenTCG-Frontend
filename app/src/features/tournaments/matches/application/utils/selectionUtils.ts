@@ -127,8 +127,9 @@ export function getHighlightableTargets(
 
   switch (mode) {
     case PlayerActionType.PLAY_POKEMON:
-      // Highlight empty bench positions
-      if (canPlayToBench(playerState)) {
+      // Only highlight bench positions for basic Pokemon (non-basic Pokemon can only evolve, not be played to bench)
+      // A Pokemon is basic if it doesn't have evolvesFrom
+      if (!card.evolvesFrom && canPlayToBench(playerState)) {
         const benchTargets = getBenchPositionTargets(playerState);
         targets.push(...benchTargets);
       }
