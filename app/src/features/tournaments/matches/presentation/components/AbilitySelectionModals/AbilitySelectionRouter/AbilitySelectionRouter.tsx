@@ -22,6 +22,7 @@ import { BenchPokemonSelectionModal } from '../../TrainerSelectionModals/BenchPo
 import { DiscardPileSelectionModal } from '../../TrainerSelectionModals/DiscardPileSelectionModal';
 import { DeckCardsSelectionModal } from '../../TrainerSelectionModals/DeckCardsSelectionModal';
 import { HandCardsSelectionModal } from '../../TrainerSelectionModals/HandCardsSelectionModal';
+import { AttachedEnergiesSelectionModal } from '../../TrainerSelectionModals/AttachedEnergiesSelectionModal';
 import { useMatchContext } from '../../../../application/state/MatchContext';
 
 interface AbilitySelectionRouterProps {
@@ -54,9 +55,12 @@ export const AbilitySelectionRouter: React.FC<AbilitySelectionRouterProps> = ({
   const [isCompleting, setIsCompleting] = useState(false);
   const accumulatedHandCardsRef = useRef<string[]>([]);
   const processingHandSelectionRef = useRef(false);
+  const accumulatedEnergiesRef = useRef<string[]>([]);
+  const processingEnergySelectionRef = useRef(false);
   const [collectedSelections, setCollectedSelections] = useState<{
     selectedCardIds?: string[];
     targetPokemon?: PokemonPosition;
+    sourcePokemon?: PokemonPosition;
     benchPosition?: PokemonPosition;
     handCardIds?: string[];
   }>({});
@@ -79,6 +83,8 @@ export const AbilitySelectionRouter: React.FC<AbilitySelectionRouterProps> = ({
       setCollectedSelections({});
       accumulatedHandCardsRef.current = [];
       processingHandSelectionRef.current = false;
+      accumulatedEnergiesRef.current = [];
+      processingEnergySelectionRef.current = false;
     }
   }, [isOpen]);
 
@@ -126,6 +132,9 @@ export const AbilitySelectionRouter: React.FC<AbilitySelectionRouterProps> = ({
           const pokemonData = value as { instanceId: string; position: PokemonPosition };
           if (selection.effectType === AbilityEffectType.SWITCH_POKEMON) {
             newSelections.benchPosition = pokemonData.position;
+          } else if (selection.isSourceSelection) {
+            // This is source Pokemon selection for ENERGY_ACCELERATION
+            newSelections.sourcePokemon = pokemonData.position;
           } else {
             newSelections.targetPokemon = pokemonData.position;
           }
@@ -142,6 +151,9 @@ export const AbilitySelectionRouter: React.FC<AbilitySelectionRouterProps> = ({
           if (pokemonArray[0]) {
             if (selection.effectType === AbilityEffectType.SWITCH_POKEMON) {
               newSelections.benchPosition = pokemonArray[0].position;
+            } else if (selection.isSourceSelection) {
+              // This is source Pokemon selection for ENERGY_ACCELERATION
+              newSelections.sourcePokemon = pokemonArray[0].position;
             } else {
               newSelections.targetPokemon = pokemonArray[0].position;
             }
@@ -205,6 +217,15 @@ export const AbilitySelectionRouter: React.FC<AbilitySelectionRouterProps> = ({
           }
         }
         break;
+
+      case AbilitySelectionType.ACTIVE_POKEMON_ENERGIES:
+        // value should be energyCardId or array of energyCardIds
+        if (typeof value === 'string') {
+          newSelections.selectedCardIds = [value];
+        } else if (Array.isArray(value) && value.every((v) => typeof v === 'string')) {
+          newSelections.selectedCardIds = value as string[];
+        }
+        break;
     }
 
     setCollectedSelections(newSelections);
@@ -252,10 +273,14 @@ export const AbilitySelectionRouter: React.FC<AbilitySelectionRouterProps> = ({
           title={
             currentSelection.effectType === AbilityEffectType.SWITCH_POKEMON
               ? 'Select Pokemon to switch with'
+              : currentSelection.isSourceSelection
+              ? 'Select Pokemon to take energy from'
               : 'Select target Pokemon'
           }
           description={
-            currentSelection.effectType === AbilityEffectType.ENERGY_ACCELERATION
+            currentSelection.isSourceSelection
+              ? 'Select a Pokemon to take energy from'
+              : currentSelection.effectType === AbilityEffectType.ENERGY_ACCELERATION
               ? 'Select a Pokemon to attach energy to'
               : currentSelection.effectType === AbilityEffectType.HEAL
               ? 'Select a Pokemon to heal'
@@ -413,6 +438,65 @@ export const AbilitySelectionRouter: React.FC<AbilitySelectionRouterProps> = ({
             }
           }}
           onClose={onClose}
+        />
+      );
+
+    case AbilitySelectionType.ACTIVE_POKEMON_ENERGIES:
+      const isMultipleEnergies = currentSelection.count === 'all' || (typeof currentSelection.count === 'number' && currentSelection.count > 1);
+      // Use selected source Pokemon if available, otherwise fall back to ability user
+      const energySourcePokemon = collectedSelections.sourcePokemon || pokemonPosition;
+      return (
+        <AttachedEnergiesSelectionModal
+          isOpen={true}
+          targetPlayer={targetPlayerForSelection}
+          targetPokemon={energySourcePokemon} // Show energies from selected source Pokemon or ability user
+          playerState={playerState}
+          opponentState={opponentState}
+          playerCards={playerCards}
+          opponentCards={opponentCards}
+          title="Select Energy Card"
+          description={
+            typeof currentSelection.count === 'number' && currentSelection.count > 1
+              ? `Select ${currentSelection.count} energy card(s) to move`
+              : 'Select an energy card to move'
+          }
+          allowMultiple={isMultipleEnergies}
+          maxSelections={
+            typeof currentSelection.count === 'number'
+              ? currentSelection.count
+              : currentSelection.count === 'all'
+              ? 999
+              : 1
+          }
+          onSelect={(energyCardId: string) => {
+            if (!currentSelection) return;
+            
+            if (isMultipleEnergies) {
+              // Accumulate selections for multiple
+              // AttachedEnergiesSelectionModal calls onSelect for each card synchronously when Confirm is clicked
+              if (!accumulatedEnergiesRef.current.includes(energyCardId)) {
+                accumulatedEnergiesRef.current.push(energyCardId);
+              }
+              
+              // Process after all synchronous calls are done
+              if (!processingEnergySelectionRef.current) {
+                processingEnergySelectionRef.current = true;
+                setTimeout(() => {
+                  const energies = [...accumulatedEnergiesRef.current];
+                  accumulatedEnergiesRef.current = [];
+                  processingEnergySelectionRef.current = false;
+                  if (energies.length > 0 && currentSelection) {
+                    handleSelectionComplete(currentSelection, energies);
+                  }
+                }, 0);
+              }
+            } else {
+              // Single selection
+              handleSelectionComplete(currentSelection, energyCardId);
+            }
+          }}
+          onClose={onClose}
+          onCardDoubleClick={onCardDoubleClick}
         />
       );
 

@@ -21,6 +21,7 @@ import { needsAbilityModal } from '../../../application/utils/abilityCardUtils';
 import { getEnergyRequirement } from '../../../application/utils/attackUtils';
 import { EnergySelectionModal } from '../EnergySelectionModal';
 import { EnergyType } from '../../../../../../types/enums';
+import { normalizeCardId, normalizeActionDataCardIds } from '../../../application/utils/cardIdUtils';
 
 // Type guard to check if card has attacks property
 const hasAttacks = (card: CardSummary | undefined): card is CardDetail => {
@@ -354,7 +355,12 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
     // Build action data based on action type
     switch (actionType) {
       case PlayerActionType.ATTACH_ENERGY:
-        actionData.energyCardId = selectedCardId;
+        if (!selectedCardId) {
+          setErrorMessage('Please select an energy card to attach.');
+          clearError();
+          return;
+        }
+        actionData.energyCardId = normalizeCardId(selectedCardId);
         // Show target selection
         setPendingAction({ type: actionType, data: actionData });
         setShowTargetModal(true);
@@ -375,7 +381,12 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
         return;
 
       case PlayerActionType.EVOLVE_POKEMON:
-        actionData.evolutionCardId = selectedCardId;
+        if (!selectedCardId) {
+          setErrorMessage('Please select an evolution card.');
+          clearError();
+          return;
+        }
+        actionData.evolutionCardId = normalizeCardId(selectedCardId);
         // Show target selection (which Pokemon to evolve)
         setPendingAction({ type: actionType, data: actionData });
         setShowTargetModal(true);
@@ -400,10 +411,15 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
           clearError();
           return;
         }
-        actionData.cardId = selectedCardId;
+        actionData.cardId = normalizeCardId(selectedCardId);
         // Get trainer card details
         if (playerCards) {
-          const card = playerCards.get(selectedCardId);
+          // Try looking up with normalized cardId first, then fallback to original
+          const normalizedCardId = normalizeCardId(selectedCardId);
+          let card = playerCards.get(normalizedCardId);
+          if (!card) {
+            card = playerCards.get(selectedCardId);
+          }
           
           if (!card) {
             if (process.env.NODE_ENV === 'development') {
@@ -453,7 +469,12 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
         return;
 
       case PlayerActionType.SET_ACTIVE_POKEMON:
-        actionData.cardId = selectedCardId;
+        if (!selectedCardId) {
+          setErrorMessage('Please select a Pokemon card.');
+          clearError();
+          return;
+        }
+        actionData.cardId = normalizeCardId(selectedCardId);
         break;
 
       case PlayerActionType.USE_ABILITY:
@@ -464,7 +485,28 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
         }
 
         // Get the card details to check ability
-        const pokemonCard = playerCards?.get(selectedCardId) as CardDetail | undefined;
+        // Try looking up with the cardId as-is first
+        let pokemonCard = playerCards?.get(selectedCardId) as CardDetail | undefined;
+        
+        // If not found, try with normalized cardId (in case of format mismatch)
+        // Normalize: convert single dash before number to double dash
+        if (!pokemonCard && selectedCardId) {
+          const normalizedCardId = selectedCardId.match(/--\d+$/) 
+            ? selectedCardId 
+            : selectedCardId.replace(/-(\d+)$/, '--$1');
+          if (normalizedCardId !== selectedCardId) {
+            pokemonCard = playerCards?.get(normalizedCardId) as CardDetail | undefined;
+          }
+        }
+        
+        // If still not found, try denormalizing (convert double dash to single dash)
+        if (!pokemonCard && selectedCardId) {
+          const denormalizedCardId = selectedCardId.replace(/--(\d+)$/, '-$1');
+          if (denormalizedCardId !== selectedCardId) {
+            pokemonCard = playerCards?.get(denormalizedCardId) as CardDetail | undefined;
+          }
+        }
+        
         if (!pokemonCard || !pokemonCard.ability) {
           setErrorMessage('Selected Pokemon does not have an ability.');
           clearError();
@@ -524,7 +566,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
           return; // Don't execute action yet, wait for selections
         } else {
           // No modal needed - submit directly
-          actionData.cardId = selectedCardId;
+          actionData.cardId = normalizeCardId(selectedCardId);
           actionData.target = pokemonPosition;
         }
         break;
@@ -582,7 +624,7 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
       default:
         // For other actions, include selected card if available
         if (selectedCardId) {
-          actionData.cardId = selectedCardId;
+          actionData.cardId = normalizeCardId(selectedCardId);
         }
     }
 
@@ -592,7 +634,9 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
       setPendingAction({ type: actionType, data: actionData });
       setShowConfirmModal(true);
     } else {
-      onAction(actionType, actionData);
+      // Normalize all cardIds in actionData before submitting
+      const normalizedActionData = normalizeActionDataCardIds(actionData);
+      onAction(actionType, normalizedActionData);
       if (onClearSelection) {
         onClearSelection();
       }
@@ -605,7 +649,9 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
     // Energy selection should have already been handled in handleAttackSelection
     // If we reach here, energy was already selected or not required
     // Execute action normally
-    onAction(pendingAction.type, pendingAction.data);
+    // Normalize all cardIds in actionData before submitting
+    const normalizedActionData = normalizeActionDataCardIds(pendingAction.data);
+    onAction(pendingAction.type, normalizedActionData);
     setShowConfirmModal(false);
     setPendingAction(null);
     if (onClearSelection) {
@@ -727,7 +773,9 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
         setPendingAction({ type: PlayerActionType.ATTACK, data: actionData });
         setShowConfirmModal(true);
       } else {
-        onAction(PlayerActionType.ATTACK, actionData);
+        // Normalize all cardIds in actionData before submitting
+        const normalizedActionData = normalizeActionDataCardIds(actionData);
+        onAction(PlayerActionType.ATTACK, normalizedActionData);
         if (onClearSelection) {
           onClearSelection();
         }
@@ -1233,7 +1281,9 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
           playerCards={playerCards as Map<string, CardDetail> | undefined}
           opponentCards={opponentCards as Map<string, CardDetail> | undefined}
           onComplete={(actionData) => {
-            onAction(PlayerActionType.USE_ABILITY, actionData);
+            // Normalize all cardIds in actionData before submitting
+            const normalizedActionData = normalizeActionDataCardIds(actionData);
+            onAction(PlayerActionType.USE_ABILITY, normalizedActionData);
             setShowAbilitySelection(false);
             setSelectedPokemonCard(null);
             setSelectedPokemonPosition(null);

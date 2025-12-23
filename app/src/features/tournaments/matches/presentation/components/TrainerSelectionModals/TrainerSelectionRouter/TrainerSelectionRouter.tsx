@@ -28,6 +28,7 @@ import { HandCardsSelectionModal } from '../HandCardsSelectionModal';
 import { PrizeCardsSelectionModal } from '../PrizeCardsSelectionModal';
 import { CoinFlipModal } from '../../CoinFlipModal';
 import { useMatchContext } from '../../../../application/state/MatchContext';
+import { normalizeActionDataCardIds, normalizeCardId, normalizeCardIds } from '../../../../application/utils/cardIdUtils';
 
 interface TrainerSelectionRouterProps {
   isOpen: boolean;
@@ -67,7 +68,7 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
   const [selectedPokemonPosition, setSelectedPokemonPosition] = useState<PokemonPosition | null>(null);
   const [isCompleting, setIsCompleting] = useState(false); // Guard to prevent double completion
   const [collectedData, setCollectedData] = useState<ActionData>({
-    cardId: cardIdToUse,
+    cardId: normalizeCardId(cardIdToUse),
   });
 
   // Get selection requirements
@@ -89,7 +90,7 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
       setCurrentSelectionIndex(0);
       setSelectedPokemonPosition(null);
       setIsCompleting(false); // Reset completion guard
-      setCollectedData({ cardId: cardIdToUse });
+      setCollectedData({ cardId: normalizeCardId(cardIdToUse) });
     }
   }, [isOpen, cardIdToUse]);
 
@@ -102,13 +103,15 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
     if (shouldAutoSubmit) {
       // No selections needed - submit immediately
       const actionData: ActionData = {
-        cardId: cardIdToUse,
+        cardId: normalizeCardId(cardIdToUse),
       };
       // Add instanceId to ensure only one instance is played
       if (trainerCard.instanceId) {
         actionData.instanceId = trainerCard.instanceId;
       }
-      onComplete(actionData);
+      // Normalize all cardIds in actionData before submitting
+      const normalizedActionData = normalizeActionDataCardIds(actionData);
+      onComplete(normalizedActionData);
       onClose();
     }
   }, [isOpen, requirements, currentPlayerIdentifier, cardIdToUse, trainerCard.instanceId, onComplete, onClose]);
@@ -268,13 +271,18 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
         // value should be energyCardId or array of energyCardIds
         // Modals handle multiple selections internally and return array when done
         if (typeof value === 'string') {
-          newData.energyCardId = value;
+          newData.energyCardId = normalizeCardId(value);
         } else if (Array.isArray(value) && value.length > 0) {
-          // Store as array for multiple, or single value for one
-          if (value.length === 1) {
-            newData.energyCardId = value[0];
-          } else {
-            newData.selectedEnergyCardIds = value;
+          // Filter to only strings (not objects)
+          const stringValues = value.filter((v): v is string => typeof v === 'string');
+          if (stringValues.length > 0) {
+            // Store as array for multiple, or single value for one
+            const firstValue = stringValues[0]!;
+            if (stringValues.length === 1 && firstValue) {
+              newData.energyCardId = normalizeCardId(firstValue);
+            } else {
+              newData.selectedEnergyCardIds = normalizeCardIds(stringValues);
+            }
           }
         }
         break;
@@ -283,16 +291,27 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
         // For PUT_INTO_PLAY, first selection is discard pile (Pokémon card)
         if (selection.effectType === TrainerEffectType.PUT_INTO_PLAY) {
           if (typeof value === 'string') {
-            newData.pokemonCardId = value;
+            newData.pokemonCardId = normalizeCardId(value);
           } else if (Array.isArray(value) && value.length > 0) {
-            newData.pokemonCardId = value[0];
+            // Filter to only strings (not objects)
+            const stringValues = value.filter((v): v is string => typeof v === 'string');
+            if (stringValues.length > 0) {
+              const firstValue = stringValues[0]!;
+              if (firstValue) {
+                newData.pokemonCardId = normalizeCardId(firstValue);
+              }
+            }
           }
         } else {
           // For other discard pile selections, use selectedCardIds
           if (typeof value === 'string') {
-            newData.selectedCardIds = [value];
+            newData.selectedCardIds = [normalizeCardId(value)];
           } else if (Array.isArray(value)) {
-            newData.selectedCardIds = value;
+            // Filter to only strings (not objects)
+            const stringValues = value.filter((v): v is string => typeof v === 'string');
+            if (stringValues.length > 0) {
+              newData.selectedCardIds = normalizeCardIds(stringValues);
+            }
           }
         }
         break;
@@ -301,10 +320,14 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
         // value should be cardId or array of cardIds
         // Modals handle multiple selections internally and return array when done
         if (typeof value === 'string') {
-          newData.selectedCardIds = [value];
+          newData.selectedCardIds = [normalizeCardId(value)];
         } else if (Array.isArray(value)) {
-          // Ensure we preserve all selected cards, even if they have the same cardId
-          newData.selectedCardIds = value;
+          // Filter to only strings (not objects)
+          const stringValues = value.filter((v): v is string => typeof v === 'string');
+          if (stringValues.length > 0) {
+            // Ensure we preserve all selected cards, even if they have the same cardId
+            newData.selectedCardIds = normalizeCardIds(stringValues);
+          }
         }
         break;
 
@@ -313,30 +336,48 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
         // For DISCARD_HAND effect, use handCardId instead of selectedCardIds
         if (selection.effectType === TrainerEffectType.DISCARD_HAND) {
           if (typeof value === 'string') {
-            newData.handCardId = value;
+            newData.handCardId = normalizeCardId(value);
           } else if (Array.isArray(value) && value.length > 0) {
-            // For single discard, use first card
-            newData.handCardId = value[0];
-            // If multiple cards need to be discarded, store rest in array
-            if (value.length > 1) {
-              newData.selectedCardIds = value.slice(1);
+            // Filter to only strings (not objects)
+            const stringValues = value.filter((v): v is string => typeof v === 'string');
+            if (stringValues.length > 0) {
+              const firstValue = stringValues[0]!;
+              if (firstValue) {
+                // For single discard, use first card
+                newData.handCardId = normalizeCardId(firstValue);
+                // If multiple cards need to be discarded, store rest in array
+                if (stringValues.length > 1) {
+                  newData.selectedCardIds = normalizeCardIds(stringValues.slice(1));
+                }
+              }
             }
           }
         } else if (selection.effectType === TrainerEffectType.EVOLVE_POKEMON) {
           // For EVOLVE_POKEMON, use evolutionCardId (singular string) instead of selectedCardIds
           // This is the first selection: evolution card from hand
           if (typeof value === 'string') {
-            newData.evolutionCardId = value;
+            newData.evolutionCardId = normalizeCardId(value);
           } else if (Array.isArray(value) && value.length > 0) {
-            // Should only select one evolution card
-            newData.evolutionCardId = value[0];
+            // Filter to only strings (not objects)
+            const stringValues = value.filter((v): v is string => typeof v === 'string');
+            if (stringValues.length > 0) {
+              const firstValue = stringValues[0]!;
+              if (firstValue) {
+                // Should only select one evolution card
+                newData.evolutionCardId = normalizeCardId(firstValue);
+              }
+            }
           }
         } else {
           // For other hand selections (e.g., TRADE_CARDS), use selectedCardIds
           if (typeof value === 'string') {
-            newData.selectedCardIds = [value];
+            newData.selectedCardIds = [normalizeCardId(value)];
           } else if (Array.isArray(value)) {
-            newData.selectedCardIds = value;
+            // Filter to only strings (not objects)
+            const stringValues = value.filter((v): v is string => typeof v === 'string');
+            if (stringValues.length > 0) {
+              newData.selectedCardIds = normalizeCardIds(stringValues);
+            }
           }
         }
         break;
@@ -365,7 +406,9 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
       if (!isCompleting) {
         setIsCompleting(true);
         setCurrentStep('complete');
-        onComplete(newData);
+        // Normalize all cardIds in actionData before submitting
+        const normalizedActionData = normalizeActionDataCardIds(newData);
+        onComplete(normalizedActionData);
         onClose();
       }
     }

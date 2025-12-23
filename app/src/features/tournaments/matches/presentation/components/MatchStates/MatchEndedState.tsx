@@ -19,7 +19,7 @@ interface MatchEndedStateProps {
 
 export const MatchEndedState: React.FC<MatchEndedStateProps> = ({
   matchState,
-  playerId,
+  playerId: _playerId,
   playerCards,
   opponentCards,
   onCardDoubleClick,

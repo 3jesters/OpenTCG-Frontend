@@ -62,6 +62,8 @@ export interface AbilityEffect {
   effectType: AbilityEffectType;
   target: AbilityTarget;
   source?: AbilitySource; // Source for card retrieval/movement effects (HAND, DISCARD, DECK, SELF)
+  sourcePokemonTarget?: AbilityTarget; // When source is SELF, specifies which Pokemon(s) can be selected as source
+  sourcePokemonType?: PokemonType; // Filter for source Pokemon types
   count?: number | 'all'; // Number of cards to select/affect
   amount?: number; // Amount for effects like HEAL, damage reduction, etc.
   energyType?: EnergyType; // Filter for energy card types

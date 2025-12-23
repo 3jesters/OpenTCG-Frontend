@@ -30,6 +30,7 @@ import { EnergySelectionModal } from '../components/EnergySelectionModal';
 import { useAuth } from '../../../../auth/application/hooks';
 import { MatchProvider } from '../../application/state/MatchContext';
 import { buildSetActivePokemonAction } from '../../application/utils/gameplayActions';
+import { normalizeCardId, normalizeActionDataCardIds, normalizeCardIds } from '../../application/utils/cardIdUtils';
 import { getRetreatCost, canRetreat, hasEnoughEnergyForRetreat } from '../../application/utils/retreatUtils';
 import { EnergyRequirement } from '../../application/utils/attackUtils';
 import { StatusEffect } from '../../domain/types/match.types';
@@ -231,21 +232,6 @@ export const MatchPage: React.FC = () => {
     []
   );
 
-  /**
-   * Normalize cardId format to ensure double dashes before the number
-   * Example: "pokemon-base-set-v1.0-staryu-67" -> "pokemon-base-set-v1.0-staryu--67"
-   * Idempotent: won't change "pokemon-base-set-v1.0-staryu--67" (already correct)
-   */
-  const normalizeCardId = useCallback((cardId: string): string => {
-    // Only normalize if there's a single dash before the number (not double dash)
-    // Check if it already ends with -- followed by digits
-    if (cardId.match(/--\d+$/)) {
-      // Already has double dash, return as-is
-      return cardId;
-    }
-    // Replace single dash before digits at the end with double dash
-    return cardId.replace(/-(\d+)$/, '--$1');
-  }, []);
 
   /**
    * Handle card click - select card and determine targets
@@ -269,7 +255,28 @@ export const MatchPage: React.FC = () => {
       if (isActivePokemon) {
         // Active Pokemon selection - no mode needed, just highlight it
         // ActionPanel will highlight available actions (ATTACK, RETREAT, USE_ABILITY)
-        const card = playerDeck.cards.get(cardId);
+        // Try looking up card with cardId as-is first
+        let card = playerDeck.cards.get(cardId);
+        
+        // If not found, try with normalized cardId (in case of format mismatch)
+        // Normalize: convert single dash before number to double dash
+        if (!card && cardId) {
+          const normalizedCardId = cardId.match(/--\d+$/) 
+            ? cardId 
+            : cardId.replace(/-(\d+)$/, '--$1');
+          if (normalizedCardId !== cardId) {
+            card = playerDeck.cards.get(normalizedCardId) || undefined;
+          }
+        }
+        
+        // If still not found, try denormalizing (convert double dash to single dash)
+        if (!card && cardId) {
+          const denormalizedCardId = cardId.replace(/--(\d+)$/, '-$1');
+          if (denormalizedCardId !== cardId) {
+            card = playerDeck.cards.get(denormalizedCardId) || undefined;
+          }
+        }
+        
         setSelectionState({
           selectedCardInstance: instanceKey,
           selectedCard: card || null,
@@ -665,7 +672,7 @@ export const MatchPage: React.FC = () => {
         // Error handled by onError callback for other cases
       }
     },
-    [matchId, playerId, currentMatchState, selectionState, execute, handleClearSelection, normalizeCardId, playerDeck.cards]
+    [matchId, playerId, currentMatchState, selectionState, execute, handleClearSelection, playerDeck.cards]
   );
 
   /**
@@ -720,8 +727,11 @@ export const MatchPage: React.FC = () => {
         }
       }
 
+      // Normalize all cardIds in actionData before submitting
+      const normalizedActionData = normalizeActionDataCardIds(actionData);
+
       try {
-        await execute(matchId, playerId, actionType, actionData);
+        await execute(matchId, playerId, actionType, normalizedActionData);
       } catch (err) {
         // Handle ENERGY_SELECTION_REQUIRED error for RETREAT as fallback
         if (actionType === PlayerActionType.RETREAT) {
@@ -867,7 +877,7 @@ export const MatchPage: React.FC = () => {
         // Keep modal open on error so user can retry
       }
     },
-    [matchId, playerId, execute, normalizeCardId]
+    [matchId, playerId, execute]
   );
 
   // Handle active Pokemon selection modal state
@@ -1486,10 +1496,12 @@ export const MatchPage: React.FC = () => {
             if (!matchId || !playerId) return;
 
             try {
+              // Normalize energy card IDs before submitting
+              const normalizedEnergyIds = normalizeCardIds(selectedEnergyIds);
               // Execute retreat with selected energy IDs
               await execute(matchId, playerId, PlayerActionType.RETREAT, {
                 target: pendingRetreatAction.target,
-                selectedEnergyIds,
+                selectedEnergyIds: normalizedEnergyIds,
               });
               
               // Close modal and reset state

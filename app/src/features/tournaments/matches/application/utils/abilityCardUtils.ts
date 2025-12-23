@@ -12,6 +12,7 @@ import {
 } from '../../../../../types/enums';
 import { PlayerIdentifier, PokemonPosition } from '../../domain/types/match.types';
 import { ActionData } from '../../../../../shared/types/common.types';
+import { normalizeCardId, normalizeCardIds } from './cardIdUtils';
 
 /**
  * Selection type for ability effects
@@ -23,6 +24,7 @@ export enum AbilitySelectionType {
   HAND_CARDS = 'HAND_CARDS',
   DISCARD_PILE = 'DISCARD_PILE',
   DECK_CARDS = 'DECK_CARDS',
+  ACTIVE_POKEMON_ENERGIES = 'ACTIVE_POKEMON_ENERGIES',
 }
 
 /**
@@ -38,6 +40,8 @@ export interface RequiredAbilitySelection {
   effectType: AbilityEffectType; // Which effect requires this selection
   target?: AbilityTarget; // AbilityTarget enum value for filtering
   source?: AbilitySource; // Source for card retrieval/movement effects
+  sourcePokemonTarget?: AbilityTarget; // Pass through sourcePokemonTarget from effect
+  isSourceSelection?: boolean; // True if this is source Pokemon selection for ENERGY_ACCELERATION
   selector?: AbilitySelector; // How cards are selected (CHOICE or RANDOM)
 }
 
@@ -72,10 +76,11 @@ export function needsAbilityModal(
     return effects.some((effect) => {
       switch (effect.effectType) {
         case AbilityEffectType.ENERGY_ACCELERATION:
-          // Needs modal if source is HAND or DISCARD, or target is not SELF
+          // Needs modal if source is HAND, DISCARD, or SELF, or target is not SELF
           return (
             (effect.source === AbilitySource.HAND ||
-              effect.source === AbilitySource.DISCARD) ||
+              effect.source === AbilitySource.DISCARD ||
+              effect.source === AbilitySource.SELF) ||
             effect.target !== AbilityTarget.SELF
           );
 
@@ -236,7 +241,7 @@ export function getRequiredAbilitySelections(
 
     // Handle effects that require multiple selections
     if (effect.effectType === AbilityEffectType.ENERGY_ACCELERATION) {
-      // First selection: Cards from HAND or DISCARD (if source is HAND or DISCARD)
+      // First selection: Cards from HAND, DISCARD, or SELF (attached energies)
       if (
         effect.source === AbilitySource.HAND ||
         effect.source === AbilitySource.DISCARD
@@ -254,9 +259,41 @@ export function getRequiredAbilitySelections(
           target: effect.target,
           source: effect.source,
         });
+      } else if (effect.source === AbilitySource.SELF) {
+        // Check if we need to select which Pokemon to take energy from
+        const sourcePokemonTarget = effect.sourcePokemonTarget || AbilityTarget.SELF;
+        
+        if (sourcePokemonTarget !== AbilityTarget.SELF) {
+          // Step 1: Select Pokemon to take energy from
+          selections.push({
+            type: AbilitySelectionType.BENCH_POKEMON,
+            targetPlayer: currentPlayerIdentifier,
+            pokemonType: effect.sourcePokemonType || effect.pokemonType,
+            count: 1,
+            effectType: effect.effectType,
+            target: sourcePokemonTarget,
+            source: effect.source,
+            sourcePokemonTarget: sourcePokemonTarget,
+            isSourceSelection: true,
+          });
+        }
+        
+        // Step 2: Select energy cards from the selected Pokemon (or ability user if sourcePokemonTarget is SELF)
+        selections.push({
+          type: AbilitySelectionType.ACTIVE_POKEMON_ENERGIES,
+          targetPlayer: currentPlayerIdentifier,
+          cardType: 'ENERGY',
+          energyType: effect.energyType,
+          count: count,
+          effectType: effect.effectType,
+          target: effect.target,
+          source: effect.source,
+          sourcePokemonTarget: sourcePokemonTarget,
+        });
       }
 
-      // Second selection: Target Pokemon (if target is not SELF)
+      // Step 3: Target Pokemon (if target is not SELF)
+      // When target is SELF, no Pokemon selection needed - energy attaches to itself
       if (effect.target !== AbilityTarget.SELF) {
         selections.push({
           type: AbilitySelectionType.BENCH_POKEMON,
@@ -362,12 +399,13 @@ export function buildAbilityActionData(
   selections?: {
     selectedCardIds?: string[];
     targetPokemon?: PokemonPosition;
+    sourcePokemon?: PokemonPosition;
     benchPosition?: PokemonPosition;
     handCardIds?: string[];
   }
 ): ActionData {
   const actionData: ActionData = {
-    cardId,
+    cardId: normalizeCardId(cardId),
     target,
   };
 
@@ -376,8 +414,11 @@ export function buildAbilityActionData(
       if (selections?.targetPokemon) {
         actionData.targetPokemon = selections.targetPokemon;
       }
+      if (selections?.sourcePokemon) {
+        actionData.sourcePokemon = selections.sourcePokemon;
+      }
       if (selections?.selectedCardIds && selections.selectedCardIds.length > 0) {
-        actionData.selectedCardIds = selections.selectedCardIds;
+        actionData.selectedCardIds = normalizeCardIds(selections.selectedCardIds);
       }
       break;
 
@@ -389,19 +430,19 @@ export function buildAbilityActionData(
 
     case AbilityEffectType.SEARCH_DECK:
       if (selections?.selectedCardIds) {
-        actionData.selectedCardIds = selections.selectedCardIds;
+        actionData.selectedCardIds = normalizeCardIds(selections.selectedCardIds);
       }
       break;
 
     case AbilityEffectType.RETRIEVE_FROM_DISCARD:
       if (selections?.selectedCardIds) {
-        actionData.selectedCardIds = selections.selectedCardIds;
+        actionData.selectedCardIds = normalizeCardIds(selections.selectedCardIds);
       }
       break;
 
     case AbilityEffectType.ATTACH_FROM_DISCARD:
       if (selections?.selectedCardIds) {
-        actionData.selectedCardIds = selections.selectedCardIds;
+        actionData.selectedCardIds = normalizeCardIds(selections.selectedCardIds);
       }
       if (selections?.targetPokemon) {
         actionData.targetPokemon = selections.targetPokemon;
@@ -410,7 +451,7 @@ export function buildAbilityActionData(
 
     case AbilityEffectType.DISCARD_FROM_HAND:
       if (selections?.handCardIds) {
-        actionData.handCardIds = selections.handCardIds;
+        actionData.handCardIds = normalizeCardIds(selections.handCardIds);
       }
       break;
 
