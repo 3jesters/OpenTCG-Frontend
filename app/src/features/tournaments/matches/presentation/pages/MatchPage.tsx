@@ -26,9 +26,13 @@ import { MessageQueue } from '../components/MessageQueue';
 import { PrizeSelectionModal } from '../components/PrizeSelectionModal';
 import { DiscardPileSelectionModal } from '../components/TrainerSelectionModals/DiscardPileSelectionModal';
 import { ActivePokemonSelectionModal } from '../components/ActivePokemonSelectionModal';
+import { EnergySelectionModal } from '../components/EnergySelectionModal';
 import { useAuth } from '../../../../auth/application/hooks';
 import { MatchProvider } from '../../application/state/MatchContext';
 import { buildSetActivePokemonAction } from '../../application/utils/gameplayActions';
+import { getRetreatCost, canRetreat, hasEnoughEnergyForRetreat } from '../../application/utils/retreatUtils';
+import { EnergyRequirement } from '../../application/utils/attackUtils';
+import { StatusEffect } from '../../domain/types/match.types';
 
 export const MatchPage: React.FC = () => {
   const { matchId } = useParams<{ matchId: string }>();
@@ -56,6 +60,8 @@ export const MatchPage: React.FC = () => {
   const [showDiscardPileModal, setShowDiscardPileModal] = useState(false);
   const [discardPileModalTarget, setDiscardPileModalTarget] = useState<'PLAYER' | 'OPPONENT'>('PLAYER');
   const [showActivePokemonSelection, setShowActivePokemonSelection] = useState(false);
+  const [showRetreatEnergySelection, setShowRetreatEnergySelection] = useState(false);
+  const [pendingRetreatAction, setPendingRetreatAction] = useState<{ target: PokemonPosition; requirement: EnergyRequirement; availableEnergy: string[] } | null>(null);
   const previousCoinTossResultRef = useRef<PlayerIdentifier | null | undefined>(undefined);
   const previousCurrentPlayerRef = useRef<PlayerIdentifier | null | undefined>(undefined);
   const hasInitializedRefsRef = useRef<boolean>(false);
@@ -228,10 +234,16 @@ export const MatchPage: React.FC = () => {
   /**
    * Normalize cardId format to ensure double dashes before the number
    * Example: "pokemon-base-set-v1.0-staryu-67" -> "pokemon-base-set-v1.0-staryu--67"
+   * Idempotent: won't change "pokemon-base-set-v1.0-staryu--67" (already correct)
    */
   const normalizeCardId = useCallback((cardId: string): string => {
-    // Pattern: find single dash followed by digits at the end
-    // Replace with double dash before the number
+    // Only normalize if there's a single dash before the number (not double dash)
+    // Check if it already ends with -- followed by digits
+    if (cardId.match(/--\d+$/)) {
+      // Already has double dash, return as-is
+      return cardId;
+    }
+    // Replace single dash before digits at the end with double dash
     return cardId.replace(/-(\d+)$/, '--$1');
   }, []);
 
@@ -381,14 +393,14 @@ export const MatchPage: React.FC = () => {
           } else if (targetInstanceKey.startsWith('bench-')) {
             // Find pokemon by matching the full instanceKey format: bench-{instanceId}-{cardId}
             // This avoids issues with instanceIds that contain dashes
-            const pokemon = currentMatchState.playerState.bench?.find(
+              const pokemon = currentMatchState.playerState.bench?.find(
               (p) => {
                 const expectedInstanceKey = `bench-${p.instanceId}-${p.cardId}`;
                 return expectedInstanceKey === targetInstanceKey;
               }
-            );
-            if (pokemon) {
-              actionData.target = pokemon.position;
+              );
+              if (pokemon) {
+                actionData.target = pokemon.position;
             } else {
               // Pokemon not found
               handleClearSelection();
@@ -410,14 +422,14 @@ export const MatchPage: React.FC = () => {
           } else if (targetInstanceKey.startsWith('bench-')) {
             // Find pokemon by matching the full instanceKey format: bench-{instanceId}-{cardId}
             // This avoids issues with instanceIds that contain dashes
-            const pokemon = currentMatchState.playerState.bench?.find(
+              const pokemon = currentMatchState.playerState.bench?.find(
               (p) => {
                 const expectedInstanceKey = `bench-${p.instanceId}-${p.cardId}`;
                 return expectedInstanceKey === targetInstanceKey;
               }
-            );
+              );
             
-            if (pokemon) {
+              if (pokemon) {
               // Use position from pokemon if available, otherwise calculate from bench index
               if (pokemon.position) {
                 actionData.target = pokemon.position;
@@ -490,6 +502,52 @@ export const MatchPage: React.FC = () => {
               return;
             }
           }
+
+          // Check retreat cost before executing
+          const activePokemon = currentMatchState.playerState.activePokemon;
+          if (activePokemon) {
+            const activePokemonCard = playerDeck.cards.get(activePokemon.cardId) as CardDetail | undefined;
+            const retreatCost = getRetreatCost(activePokemonCard || null);
+            const attachedEnergy = activePokemon.attachedEnergy || [];
+            const statusEffect = activePokemon.statusEffect || StatusEffect.NONE;
+
+            // Check if can retreat
+            if (!canRetreat(activePokemonCard || null, statusEffect)) {
+              handleClearSelection();
+              messageStore.addMessage(MessageType.ERROR, 'Cannot retreat: Pokemon is paralyzed or cannot retreat.', {
+                title: 'Retreat Error',
+              });
+              return;
+            }
+
+            // Check if has enough energy
+            if (!hasEnoughEnergyForRetreat(retreatCost, attachedEnergy)) {
+              handleClearSelection();
+              messageStore.addMessage(MessageType.ERROR, `Cannot retreat: Requires ${retreatCost} Energy card(s), but only ${attachedEnergy.length} attached.`, {
+                title: 'Retreat Error',
+              });
+              return;
+            }
+
+            // If retreat cost > 0, show energy selection modal
+            if (retreatCost > 0) {
+              const requirement: EnergyRequirement = {
+                amount: retreatCost,
+                energyType: undefined, // Retreat accepts any energy type
+                target: 'self',
+              };
+
+              setPendingRetreatAction({
+                target: actionData.target as PokemonPosition,
+                requirement,
+                availableEnergy: attachedEnergy,
+              });
+              setShowRetreatEnergySelection(true);
+              handleClearSelection(); // Clear selection while showing modal
+              return; // Don't execute yet, wait for energy selection
+            }
+            // If retreat cost is 0, continue to execute (free retreat)
+          }
           break;
 
         case PlayerActionType.SET_ACTIVE_POKEMON:
@@ -543,10 +601,71 @@ export const MatchPage: React.FC = () => {
       try {
         await execute(matchId, playerId, selectionState.selectionMode, actionData);
       } catch (err) {
-        // Error handled by onError callback
+        // Handle ENERGY_SELECTION_REQUIRED error for RETREAT as fallback
+        if (selectionState.selectionMode === PlayerActionType.RETREAT) {
+          const errorMessage = err instanceof Error ? err.message : String(err);
+          
+          // Try to parse error response for ENERGY_SELECTION_REQUIRED
+          try {
+            // Error message might be a JSON string
+            const errorData = JSON.parse(errorMessage);
+            if (errorData.error === 'ENERGY_SELECTION_REQUIRED') {
+              const requirement: EnergyRequirement = {
+                amount: errorData.requirement?.amount || 1,
+                energyType: errorData.requirement?.energyType || undefined,
+                target: 'self',
+              };
+              
+              setPendingRetreatAction({
+                target: actionData.target as PokemonPosition,
+                requirement,
+                availableEnergy: errorData.availableEnergy || [],
+              });
+              setShowRetreatEnergySelection(true);
+              return; // Don't call onError callback, we're handling it
+            }
+          } catch {
+            // Not JSON, check if message contains ENERGY_SELECTION_REQUIRED
+            if (errorMessage.includes('ENERGY_SELECTION_REQUIRED')) {
+              // Try to extract from error object if available
+              interface ErrorWithResponse {
+                response?: {
+                  data?: string | { error?: string; requirement?: { amount?: number; energyType?: string }; availableEnergy?: string[] };
+                };
+              }
+              const errorObj = err as ErrorWithResponse;
+              if (errorObj.response?.data) {
+                try {
+                  const errorData = typeof errorObj.response.data === 'string' 
+                    ? JSON.parse(errorObj.response.data) 
+                    : errorObj.response.data;
+                  
+                  if (errorData.error === 'ENERGY_SELECTION_REQUIRED') {
+                    const requirement: EnergyRequirement = {
+                      amount: errorData.requirement?.amount || 1,
+                      energyType: errorData.requirement?.energyType || undefined,
+                      target: 'self',
+                    };
+                    
+                    setPendingRetreatAction({
+                      target: actionData.target as PokemonPosition,
+                      requirement,
+                      availableEnergy: errorData.availableEnergy || [],
+                    });
+                    setShowRetreatEnergySelection(true);
+                    return; // Don't call onError callback, we're handling it
+                  }
+                } catch {
+                  // Failed to parse, fall through to regular error handling
+                }
+              }
+            }
+          }
+        }
+        // Error handled by onError callback for other cases
       }
     },
-    [matchId, playerId, currentMatchState, selectionState, execute, handleClearSelection]
+    [matchId, playerId, currentMatchState, selectionState, execute, handleClearSelection, normalizeCardId, playerDeck.cards]
   );
 
   /**
@@ -556,13 +675,119 @@ export const MatchPage: React.FC = () => {
     async (actionType: string, actionData: ActionData) => {
       if (!matchId || !playerId) return;
 
+      // Check retreat cost before executing RETREAT
+      if (actionType === PlayerActionType.RETREAT && actionData.target) {
+        const activePokemon = currentMatchState?.playerState?.activePokemon;
+        if (activePokemon) {
+          const activePokemonCard = playerDeck.cards.get(activePokemon.cardId) as CardDetail | undefined;
+          const retreatCost = getRetreatCost(activePokemonCard || null);
+          const attachedEnergy = activePokemon.attachedEnergy || [];
+          const statusEffect = activePokemon.statusEffect || StatusEffect.NONE;
+
+          // Check if can retreat
+          if (!canRetreat(activePokemonCard || null, statusEffect)) {
+            messageStore.addMessage(MessageType.ERROR, 'Cannot retreat: Pokemon is paralyzed or cannot retreat.', {
+              title: 'Retreat Error',
+            });
+            return;
+          }
+
+          // Check if has enough energy
+          if (!hasEnoughEnergyForRetreat(retreatCost, attachedEnergy)) {
+            messageStore.addMessage(MessageType.ERROR, `Cannot retreat: Requires ${retreatCost} Energy card(s), but only ${attachedEnergy.length} attached.`, {
+              title: 'Retreat Error',
+            });
+            return;
+          }
+
+          // If retreat cost > 0, show energy selection modal
+          if (retreatCost > 0) {
+            const requirement: EnergyRequirement = {
+              amount: retreatCost,
+              energyType: undefined, // Retreat accepts any energy type
+              target: 'self',
+            };
+
+            setPendingRetreatAction({
+              target: actionData.target as PokemonPosition,
+              requirement,
+              availableEnergy: attachedEnergy,
+            });
+            setShowRetreatEnergySelection(true);
+            return; // Don't execute yet, wait for energy selection
+          }
+          // If retreat cost is 0, continue to execute (free retreat)
+        }
+      }
+
       try {
         await execute(matchId, playerId, actionType, actionData);
       } catch (err) {
-        // Error handled by onError callback
+        // Handle ENERGY_SELECTION_REQUIRED error for RETREAT as fallback
+        if (actionType === PlayerActionType.RETREAT) {
+          const errorMessage = err instanceof Error ? err.message : String(err);
+          
+          // Try to parse error response for ENERGY_SELECTION_REQUIRED
+          try {
+            // Error message might be a JSON string
+            const errorData = JSON.parse(errorMessage);
+            if (errorData.error === 'ENERGY_SELECTION_REQUIRED') {
+              const requirement: EnergyRequirement = {
+                amount: errorData.requirement?.amount || 1,
+                energyType: errorData.requirement?.energyType || undefined,
+                target: 'self',
+              };
+              
+              setPendingRetreatAction({
+                target: actionData.target as PokemonPosition,
+                requirement,
+                availableEnergy: errorData.availableEnergy || [],
+              });
+              setShowRetreatEnergySelection(true);
+              return; // Don't call onError callback, we're handling it
+            }
+          } catch {
+            // Not JSON, check if message contains ENERGY_SELECTION_REQUIRED
+            if (errorMessage.includes('ENERGY_SELECTION_REQUIRED')) {
+              // Try to extract from error object if available
+              interface ErrorWithResponse {
+                response?: {
+                  data?: string | { error?: string; requirement?: { amount?: number; energyType?: string }; availableEnergy?: string[] };
+                };
+              }
+              const errorObj = err as ErrorWithResponse;
+              if (errorObj.response?.data) {
+                try {
+                  const errorData = typeof errorObj.response.data === 'string' 
+                    ? JSON.parse(errorObj.response.data) 
+                    : errorObj.response.data;
+                  
+                  if (errorData.error === 'ENERGY_SELECTION_REQUIRED') {
+                    const requirement: EnergyRequirement = {
+                      amount: errorData.requirement?.amount || 1,
+                      energyType: errorData.requirement?.energyType || undefined,
+                      target: 'self',
+                    };
+                    
+                    setPendingRetreatAction({
+                      target: actionData.target as PokemonPosition,
+                      requirement,
+                      availableEnergy: errorData.availableEnergy || [],
+                    });
+                    setShowRetreatEnergySelection(true);
+                    return; // Don't call onError callback, we're handling it
+                  }
+                } catch {
+                  // Failed to parse, fall through to regular error handling
+                }
+              }
+            }
+          }
+        }
+        // Error handled by onError callback for other cases
       }
     },
-    [matchId, playerId, execute]
+    [matchId, playerId, currentMatchState, playerDeck.cards, execute]
   );
 
   // Handle prize selection
@@ -642,7 +867,7 @@ export const MatchPage: React.FC = () => {
         // Keep modal open on error so user can retry
       }
     },
-    [matchId, playerId, execute]
+    [matchId, playerId, execute, normalizeCardId]
   );
 
   // Handle active Pokemon selection modal state
@@ -1246,6 +1471,45 @@ export const MatchPage: React.FC = () => {
           myPlayerIdentifier={myPlayerIdentifier}
           onSelectPokemon={handleActivePokemonSelection}
           onClose={undefined} // Selection is required, no close button
+        />
+      )}
+
+      {/* Retreat Energy Selection Modal */}
+      {showRetreatEnergySelection && pendingRetreatAction && (
+        <EnergySelectionModal
+          isOpen={showRetreatEnergySelection}
+          requirement={pendingRetreatAction.requirement}
+          availableEnergy={pendingRetreatAction.availableEnergy}
+          playerCards={playerDeck.cards}
+          message={`This Pokemon requires discarding ${pendingRetreatAction.requirement.amount} Energy card(s) to retreat`}
+          onConfirm={async (selectedEnergyIds) => {
+            if (!matchId || !playerId) return;
+
+            try {
+              // Execute retreat with selected energy IDs
+              await execute(matchId, playerId, PlayerActionType.RETREAT, {
+                target: pendingRetreatAction.target,
+                selectedEnergyIds,
+              });
+              
+              // Close modal and reset state
+              setShowRetreatEnergySelection(false);
+              setPendingRetreatAction(null);
+              messageStore.addMessage(MessageType.SUCCESS, 'Retreat successful', {
+                title: 'Retreat',
+              });
+            } catch (err) {
+              // Error handled by onError callback
+              setShowRetreatEnergySelection(false);
+              setPendingRetreatAction(null);
+            }
+          }}
+          onCancel={() => {
+            // Cancel energy selection - reset state
+            setShowRetreatEnergySelection(false);
+            setPendingRetreatAction(null);
+          }}
+          onCardDoubleClick={handleCardDoubleClick}
         />
       )}
       </div>

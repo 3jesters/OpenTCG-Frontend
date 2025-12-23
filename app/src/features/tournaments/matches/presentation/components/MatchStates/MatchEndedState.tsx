@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { MatchStateResponse } from '../../../domain/types/match.types';
 import { CardSummary } from '../../../../../../types';
 import { GameBoard } from '../GameBoard';
@@ -23,6 +24,7 @@ export const MatchEndedState: React.FC<MatchEndedStateProps> = ({
   opponentCards,
   onCardDoubleClick,
 }) => {
+  const navigate = useNavigate();
   // Determine if the current player won
   // Player wins if:
   // 1. They have 0 prize cards remaining (collected all prizes)
@@ -57,9 +59,15 @@ export const MatchEndedState: React.FC<MatchEndedStateProps> = ({
           <h2 className="text-3xl font-bold text-white mb-2">
             Victory!
           </h2>
-          <p className="text-yellow-100">
+          <p className="text-yellow-100 mb-4">
             Congratulations! You won the match!
           </p>
+          <button
+            onClick={() => navigate('/tournaments')}
+            className="px-6 py-2 bg-white text-yellow-700 font-semibold rounded-lg shadow-md hover:bg-yellow-50 transition-colors"
+          >
+            Return to Tournaments
+          </button>
         </div>
 
         {/* Final Game Board */}
@@ -86,9 +94,15 @@ export const MatchEndedState: React.FC<MatchEndedStateProps> = ({
           <h2 className="text-3xl font-bold text-white mb-2">
             Defeat
           </h2>
-          <p className="text-gray-200">
+          <p className="text-gray-200 mb-4">
             Better luck next time!
           </p>
+          <button
+            onClick={() => navigate('/tournaments')}
+            className="px-6 py-2 bg-white text-gray-700 font-semibold rounded-lg shadow-md hover:bg-gray-50 transition-colors"
+          >
+            Return to Tournaments
+          </button>
         </div>
 
         {/* Final Game Board */}
@@ -114,9 +128,15 @@ export const MatchEndedState: React.FC<MatchEndedStateProps> = ({
         <h2 className="text-3xl font-bold text-white mb-2">
           Match Ended
         </h2>
-        <p className="text-blue-100">
+        <p className="text-blue-100 mb-4">
           The match ended in a draw.
         </p>
+        <button
+          onClick={() => navigate('/tournaments')}
+          className="px-6 py-2 bg-white text-blue-700 font-semibold rounded-lg shadow-md hover:bg-blue-50 transition-colors"
+        >
+          Return to Tournaments
+        </button>
       </div>
 
       {/* Final Game Board */}
