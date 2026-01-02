@@ -12,6 +12,8 @@ interface MatchStatusBarProps {
   phase?: TurnPhase | null;
   currentPlayer?: PlayerIdentifier | null;
   isConnected?: boolean;
+  isAiTurn?: boolean;
+  isOpponentAi?: boolean;
 }
 
 export const MatchStatusBar: React.FC<MatchStatusBarProps> = ({
@@ -20,6 +22,8 @@ export const MatchStatusBar: React.FC<MatchStatusBarProps> = ({
   phase,
   currentPlayer,
   isConnected = true,
+  isAiTurn = false,
+  isOpponentAi = false,
 }) => {
   const getStateColor = (matchState: MatchState): string => {
     switch (matchState) {
@@ -76,6 +80,18 @@ export const MatchStatusBar: React.FC<MatchStatusBarProps> = ({
             {currentPlayer && (
               <div className="text-sm text-gray-600">
                 Current Player: <span className="font-semibold">{currentPlayer}</span>
+                {isAiTurn && (
+                  <span className="ml-2 px-2 py-0.5 text-xs bg-purple-100 text-purple-700 rounded">
+                    AI Turn
+                  </span>
+                )}
+              </div>
+            )}
+            {isOpponentAi && !isAiTurn && (
+              <div className="text-sm text-gray-600">
+                <span className="px-2 py-0.5 text-xs bg-purple-100 text-purple-700 rounded">
+                  vs AI
+                </span>
               </div>
             )}
           </div>

@@ -95,6 +95,8 @@ export const MatchPage: React.FC = () => {
     error,
     isPolling,
     isMyTurn,
+    isAiTurn,
+    isOpponentAi,
     myPlayerIdentifier,
   } = useMatchState(matchId, playerId, {
     enabled: !!matchId && !!playerId,
@@ -1300,10 +1302,23 @@ export const MatchPage: React.FC = () => {
         phase={currentMatchState.phase}
         currentPlayer={currentMatchState.currentPlayer}
         isConnected={isPolling}
+        isAiTurn={isAiTurn}
+        isOpponentAi={isOpponentAi}
       />
 
       {/* Message Queue */}
       <MessageQueue />
+
+      {/* AI Turn Indicator */}
+      {isAiTurn && !isMyTurn && (
+        <div className="bg-purple-100 border-l-4 border-purple-500 text-purple-700 p-4 mx-4 mt-4 rounded flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-purple-700"></div>
+            <p className="font-semibold">AI is thinking...</p>
+          </div>
+          <p className="text-sm">The AI player is making its move. Please wait.</p>
+        </div>
+      )}
 
       {/* Error Message */}
       {errorMessage && (

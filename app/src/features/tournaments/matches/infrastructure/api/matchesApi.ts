@@ -14,6 +14,7 @@ import {
   MatchResponse,
   MatchState,
   MatchStateResponse,
+  AiPlayerResponseDto,
 } from '../../domain/types/match.types';
 import { MatchMapper } from '../mappers/MatchMapper';
 import { Match } from '../../domain/entities/Match';
@@ -171,6 +172,16 @@ export const cancelMatch = async (
 };
 
 /**
+ * Get available AI players
+ */
+export const getAiPlayers = async (): Promise<AiPlayerResponseDto[]> => {
+  const response = await apiClient.get<AiPlayerResponseDto[]>(
+    API_ENDPOINTS.MATCHES.AI_PLAYERS
+  );
+  return response;
+};
+
+/**
  * Matches API object (alternative export pattern)
  */
 export const matchesApi = {
@@ -182,5 +193,6 @@ export const matchesApi = {
   getMatchState,
   executeAction,
   cancelMatch,
+  getAiPlayers,
 };
 

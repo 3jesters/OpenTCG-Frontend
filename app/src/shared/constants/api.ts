@@ -47,6 +47,7 @@ export const API_ENDPOINTS = {
     STATE: (id: string) => `/matches/${id}/state`,
     ACTIONS: (id: string) => `/matches/${id}/actions`,
     CANCEL: (id: string) => `/matches/${id}/cancel`,
+    AI_PLAYERS: '/matches/ai-players',
   },
 } as const;
 

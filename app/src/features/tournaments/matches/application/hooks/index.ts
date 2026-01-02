@@ -14,4 +14,5 @@ export * from './useCancelMatch';
 export * from './useDeckWithCards';
 export * from './useMatchDecks';
 export * from './useDeckCacheStatus';
+export * from './useAiPlayers';
 

@@ -59,8 +59,9 @@ export const useMatchState = (
   // Determine polling interval based on match state and turn status
   // When it's the current player's turn, poll every 5 seconds (no need for frequent updates)
   // When it's the opponent's turn, poll more frequently to detect when it becomes our turn
+  // When it's an AI's turn, poll even more frequently since AI actions are automatic
   const getPollingInterval = useCallback(
-    (state: MatchState | undefined, isMyTurn: boolean): number => {
+    (state: MatchState | undefined, isMyTurn: boolean, isAiTurn: boolean = false): number => {
       if (!state) return pollingInterval || 5000; // Default 5 seconds
 
     switch (state) {
@@ -68,10 +69,14 @@ export const useMatchState = (
       case MatchState.BETWEEN_TURNS:
           // If it's my turn, poll every 5 seconds (no need for frequent updates)
           // If it's opponent's turn, poll more frequently to detect turn change
+          // If it's AI's turn, poll very frequently (1 second) since AI actions are automatic
           if (isMyTurn) {
             return pollingInterval || 5000; // 5 seconds when it's my turn
           }
-          return pollingInterval || 1500; // 1.5 seconds when waiting for opponent
+          if (isAiTurn) {
+            return pollingInterval || 1000; // 1 second when it's AI's turn (AI acts quickly)
+          }
+          return pollingInterval || 1500; // 1.5 seconds when waiting for human opponent
       case MatchState.WAITING_FOR_PLAYERS:
       case MatchState.DECK_VALIDATION:
       case MatchState.MATCH_APPROVAL:
@@ -135,7 +140,14 @@ export const useMatchState = (
       const isMyTurnNow = currentPlayer && playerId 
         ? isMyTurn(currentPlayer, playerId, matchDataForPolling) 
         : false;
-      const interval = getPollingInterval(state, isMyTurnNow);
+      
+      // Check if it's an AI's turn
+      const isAiTurnNow = matchDataQuery.data && currentPlayer
+        ? (currentPlayer === 'PLAYER1' && matchDataQuery.data.player1Type === 'AI') ||
+          (currentPlayer === 'PLAYER2' && matchDataQuery.data.player2Type === 'AI')
+        : false;
+      
+      const interval = getPollingInterval(state, isMyTurnNow, isAiTurnNow);
       
       // Stop polling if interval is 0
       if (interval === 0) {
@@ -200,6 +212,23 @@ export const useMatchState = (
     ? isMyTurn(queryResult.data.currentPlayer, playerId, matchData)
     : false;
 
+  // Check if it's an AI's turn
+  const isAiTurn = matchDataQuery.data && queryResult.data?.currentPlayer
+    ? (queryResult.data.currentPlayer === 'PLAYER1' && matchDataQuery.data.player1Type === 'AI') ||
+      (queryResult.data.currentPlayer === 'PLAYER2' && matchDataQuery.data.player2Type === 'AI')
+    : false;
+
+  // Check if opponent is AI
+  const isOpponentAi = matchDataQuery.data && playerId
+    ? (matchDataQuery.data.player1Id === playerId && matchDataQuery.data.player2Type === 'AI') ||
+      (matchDataQuery.data.player2Id === playerId && matchDataQuery.data.player1Type === 'AI')
+    : false;
+
+  // Check if match has AI player
+  const hasAiPlayer = matchDataQuery.data
+    ? matchDataQuery.data.hasAiPlayer()
+    : false;
+
   // Get player identifier (use match data if available for accurate mapping)
   const myPlayerIdentifier = matchData
     ? getPlayerIdentifierFromMatch(playerId, matchData)
@@ -213,7 +242,11 @@ export const useMatchState = (
     setIsPolling,
     stateChanges,
     isMyTurn: myTurn,
+    isAiTurn,
+    isOpponentAi,
+    hasAiPlayer,
     myPlayerIdentifier,
+    matchData: matchDataQuery.data,
   };
 };
 

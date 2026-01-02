@@ -7,6 +7,11 @@ import { ActionData } from '../../../../../shared/types/common.types';
 import { CardId } from '../../../../../types/card.types';
 
 /**
+ * Player type enum
+ */
+export type PlayerType = 'HUMAN' | 'AI';
+
+/**
  * Match state enum
  */
 export enum MatchState {
@@ -56,6 +61,16 @@ export enum WinCondition {
 }
 
 /**
+ * AI Player response from API
+ */
+export interface AiPlayerResponseDto {
+  id: string;
+  name: string;
+  version: string;
+  description?: string;
+}
+
+/**
  * Match response from API (complete match data)
  */
 export interface MatchResponse {
@@ -65,6 +80,8 @@ export interface MatchResponse {
   player2Id: string | null;
   player1DeckId: string | null;
   player2DeckId: string | null;
+  player1Type: PlayerType | null;
+  player2Type: PlayerType | null;
   state: MatchState;
   currentPlayer: PlayerIdentifier | null;
   firstPlayer: PlayerIdentifier | null;
@@ -93,6 +110,9 @@ export interface CreateMatchRequest {
   tournamentId: string;
   player1Id?: string;
   player1DeckId?: string;
+  vsAi?: boolean;
+  aiPlayerId?: string;
+  aiDeckId?: string;
 }
 
 /**

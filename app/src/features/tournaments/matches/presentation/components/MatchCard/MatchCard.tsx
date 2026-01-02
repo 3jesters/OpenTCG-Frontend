@@ -211,11 +211,16 @@ export const MatchCard: React.FC<MatchCardProps> = ({
               d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
             />
           </svg>
-          <span>
+          <span className="flex items-center gap-2">
             Player 1:{' '}
             <span className="font-medium">
               {match.player1Id || 'Not assigned'}
             </span>
+            {match.player1Type === 'AI' && (
+              <span className="px-2 py-0.5 text-xs bg-purple-100 text-purple-700 rounded">
+                AI
+              </span>
+            )}
           </span>
         </div>
 
@@ -233,11 +238,16 @@ export const MatchCard: React.FC<MatchCardProps> = ({
               d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
             />
           </svg>
-          <span>
+          <span className="flex items-center gap-2">
             Player 2:{' '}
             <span className="font-medium">
               {match.player2Id || 'Waiting...'}
             </span>
+            {match.player2Type === 'AI' && (
+              <span className="px-2 py-0.5 text-xs bg-purple-100 text-purple-700 rounded">
+                AI
+              </span>
+            )}
           </span>
         </div>
 

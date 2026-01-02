@@ -9,6 +9,7 @@ import {
   PlayerIdentifier,
   MatchResult,
   WinCondition,
+  PlayerType,
 } from '../types/match.types';
 
 /**
@@ -21,6 +22,8 @@ export class Match implements MatchResponse {
   player2Id: string | null;
   player1DeckId: string | null;
   player2DeckId: string | null;
+  player1Type: PlayerType | null;
+  player2Type: PlayerType | null;
   state: MatchState;
   currentPlayer: PlayerIdentifier | null;
   firstPlayer: PlayerIdentifier | null;
@@ -40,6 +43,8 @@ export class Match implements MatchResponse {
     this.player2Id = data.player2Id;
     this.player1DeckId = data.player1DeckId;
     this.player2DeckId = data.player2DeckId;
+    this.player1Type = data.player1Type ?? null;
+    this.player2Type = data.player2Type ?? null;
     this.state = data.state;
     this.currentPlayer = data.currentPlayer;
     this.firstPlayer = data.firstPlayer;
@@ -116,6 +121,39 @@ export class Match implements MatchResponse {
       this.state === MatchState.BETWEEN_TURNS ||
       this.state === MatchState.INITIAL_SETUP
     );
+  }
+
+  /**
+   * Check if match has an AI player
+   */
+  hasAiPlayer(): boolean {
+    return this.player1Type === 'AI' || this.player2Type === 'AI';
+  }
+
+  /**
+   * Check if a specific player is an AI
+   */
+  isAiPlayer(playerId: string): boolean {
+    if (this.player1Id === playerId) {
+      return this.player1Type === 'AI';
+    }
+    if (this.player2Id === playerId) {
+      return this.player2Type === 'AI';
+    }
+    return false;
+  }
+
+  /**
+   * Get the player type for a given player ID
+   */
+  getPlayerType(playerId: string): PlayerType | null {
+    if (this.player1Id === playerId) {
+      return this.player1Type;
+    }
+    if (this.player2Id === playerId) {
+      return this.player2Type;
+    }
+    return null;
   }
 }
 
