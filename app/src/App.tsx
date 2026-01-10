@@ -7,6 +7,7 @@ import {
   SetDetailPage,
   CardDetailPage,
   SearchPage,
+  CardEditorPage,
   NotFoundPage,
   ApiTestPage,
 } from './features/cards/presentation/pages';
@@ -51,6 +52,9 @@ function App() {
                 <a href="/search" className="text-gray-700 hover:text-blue-600 transition-colors">
                   Search
                 </a>
+                <a href="/cards/editor" className="text-gray-700 hover:text-blue-600 transition-colors">
+                  Card Editor
+                </a>
                 <a href="/tournaments" className="text-gray-700 hover:text-blue-600 transition-colors">
                   Tournaments
                 </a>
@@ -77,6 +81,7 @@ function App() {
                   <Route path={ROUTE_PATTERNS.SET_DETAIL} element={<SetDetailPage />} />
                   <Route path={ROUTE_PATTERNS.CARD_DETAIL} element={<CardDetailPage />} />
                   <Route path={ROUTE_PATTERNS.SEARCH} element={<SearchPage />} />
+                  <Route path={ROUTE_PATTERNS.CARD_EDITOR} element={<CardEditorPage />} />
                   <Route path={ROUTE_PATTERNS.TOURNAMENTS} element={<TournamentListPage />} />
                   <Route path={ROUTE_PATTERNS.TOURNAMENT_DETAIL} element={<TournamentDetailPage />} />
                   <Route path={ROUTE_PATTERNS.DECK_DETAIL} element={<DeckDetailPage />} />

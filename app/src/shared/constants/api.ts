@@ -23,11 +23,15 @@ export const API_ENDPOINTS = {
       `/cards/sets/preview/${author}/${encodeURIComponent(setName)}/v${version}`,
     PREVIEW_CARD: (author: string, setName: string, version: string, cardNumber: string) =>
       `/cards/sets/preview/${author}/${encodeURIComponent(setName)}/v${version}/card/${cardNumber}`,
+    EDITOR: {
+      CREATE: '/cards/editor/create',
+    },
+    STRENGTH: (cardId: string) => `/cards/strength/${cardId}`,
   },
   SETS: {
     BASE: '/cards/sets',
-    LIST: '/cards/sets', // Loaded sets (in memory/cache)
-    AVAILABLE: '/cards/sets/available', // Available sets (from file system)
+    LIST: '/cards/sets', // Main endpoint with optional query params (author, official)
+    AVAILABLE: '/cards/sets/available', // Backward compatibility endpoint
   },
   TOURNAMENTS: {
     BASE: '/tournaments',
