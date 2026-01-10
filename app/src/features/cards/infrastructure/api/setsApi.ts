@@ -7,11 +7,17 @@ import { apiClient } from '../../../../shared/api/apiClient';
 import { API_ENDPOINTS } from '../../../../shared/constants';
 import {
   GetSetsResponse,
+  LoadCardsRequest,
+  LoadCardsResponse,
 } from '../../../../types';
 import { SetFilterQueryParams } from '../../../../shared/types/common.types';
 
 /**
- * Get all loaded sets (in memory/cache) with optional filters
+ * Get all sets with optional filters
+ * Endpoint: GET /api/v1/cards/sets
+ * Query parameters:
+ *   - author (string, optional) - Filter by author (case-insensitive)
+ *   - official (boolean, optional) - Filter by official status
  */
 export const getSets = async (filters?: SetFilterQueryParams): Promise<GetSetsResponse> => {
   const params: SetFilterQueryParams = {};
@@ -23,7 +29,11 @@ export const getSets = async (filters?: SetFilterQueryParams): Promise<GetSetsRe
 };
 
 /**
- * Get all available sets from file system (not necessarily loaded)
+ * Get all available sets (backward compatibility endpoint)
+ * Endpoint: GET /api/v1/cards/sets/available
+ * Query parameters:
+ *   - author (string, optional) - Filter by author (case-insensitive)
+ *   - official (boolean, optional) - Filter by official status
  */
 export const getAvailableSets = async (filters?: SetFilterQueryParams): Promise<GetSetsResponse> => {
   const params: SetFilterQueryParams = {};
@@ -35,10 +45,18 @@ export const getAvailableSets = async (filters?: SetFilterQueryParams): Promise<
 };
 
 /**
+ * Load card sets into memory
+ */
+export const loadSets = async (request: LoadCardsRequest): Promise<LoadCardsResponse> => {
+  return apiClient.post<LoadCardsResponse>(API_ENDPOINTS.CARDS.LOAD, request);
+};
+
+/**
  * Sets API object (alternative export pattern)
  */
 export const setsApi = {
   getSets,
   getAvailableSets,
+  loadSets,
 };
 

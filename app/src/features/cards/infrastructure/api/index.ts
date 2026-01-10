@@ -4,4 +4,5 @@
 
 export * from './cardsApi';
 export * from './setsApi';
+export * from './cardEditorApi';
 

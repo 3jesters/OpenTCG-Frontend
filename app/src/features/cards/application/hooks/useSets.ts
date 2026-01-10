@@ -5,12 +5,17 @@
 
 import {
   useQuery,
+  useMutation,
+  useQueryClient,
   UseQueryResult,
   UseQueryOptions,
+  UseMutationResult,
 } from '@tanstack/react-query';
-import { getSets, getAvailableSets } from '../../infrastructure/api';
+import { getSets, getAvailableSets, loadSets } from '../../infrastructure/api';
 import {
   GetSetsResponse,
+  LoadCardsRequest,
+  LoadCardsResponse,
 } from '../../../../types';
 
 /**
@@ -44,6 +49,24 @@ export const useAvailableSets = (
     queryKey: ['sets', 'available', filters],
     queryFn: () => getAvailableSets(filters),
     ...options,
+  });
+};
+
+/**
+ * Hook to load card sets into memory
+ */
+export const useLoadSets = (): UseMutationResult<LoadCardsResponse, Error, LoadCardsRequest> => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (request: LoadCardsRequest) => loadSets(request),
+    onSuccess: () => {
+      // Invalidate queries to refetch loaded sets and cards
+      queryClient.invalidateQueries({ queryKey: ['sets', 'loaded'] });
+      queryClient.invalidateQueries({ queryKey: ['cards'] });
+      // Invalidate all loaded cards query to refresh the dropdown
+      queryClient.invalidateQueries({ queryKey: ['cards', 'all-loaded'] });
+    },
   });
 };
 
