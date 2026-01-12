@@ -9,4 +9,5 @@ export * from './api';
 export * from './routes';
 export * from './config';
 export * from './cards';
+export * from './pokemon';
 

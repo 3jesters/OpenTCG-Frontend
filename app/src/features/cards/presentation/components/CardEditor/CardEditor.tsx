@@ -4,10 +4,11 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { useCreateCard, useValidPokemon, useCardStrength } from '../../../application/hooks';
+import { useCreateCard, useCardStrength } from '../../../application/hooks';
 import { useAvailableSets } from '../../../application/hooks/useSets';
 import { usePreviewSetCards, usePreviewCardDetails } from '../../../application/hooks';
 import { useAuth } from '../../../../auth/application/hooks';
+import { POKEMON_NAMES, getPokemonName, getPokemonEvolutionStage, BASIC_POKEMON_TYPES, BASIC_ENERGY_TYPES } from '../../../../../shared/constants';
 import {
   CreateCardRequest,
   EditorAttack,
@@ -19,7 +20,6 @@ import {
 } from '../../../domain/types/cardEditor.types';
 import {
   PokemonType,
-  EnergyType,
   EvolutionStage,
   AbilityEffectType,
   AbilityTarget,
@@ -41,7 +41,6 @@ export const CardEditor: React.FC<CardEditorProps> = ({
 }) => {
   const { username } = useAuth();
   const createCard = useCreateCard();
-  const { data: validPokemon, isLoading: loadingPokemon } = useValidPokemon();
   const { data: availableSets } = useAvailableSets();
 
   // Client-side set selection state (tracks which set is currently "loaded" for card browsing)
@@ -136,15 +135,25 @@ export const CardEditor: React.FC<CardEditorProps> = ({
     return type;
   };
 
-  // When Pokemon is selected, auto-fill the number
+  // Auto-populate Pokemon name and evolution stage from static list when number is selected
   useEffect(() => {
-    if (pokemonName && validPokemon) {
-      const selected = validPokemon.find((p) => p.name === pokemonName);
-      if (selected) {
-        setPokemonNumber(selected.pokemonNumber);
+    if (pokemonNumber) {
+      // Auto-populate Pokemon name if it's empty
+      if (!pokemonName) {
+        const pokemonNameFromNumber = getPokemonName(pokemonNumber);
+        if (pokemonNameFromNumber) {
+          setPokemonName(pokemonNameFromNumber);
+        }
+      }
+      
+      // Auto-populate evolution stage based on Pokemon number
+      const evolutionStage = getPokemonEvolutionStage(pokemonNumber);
+      if (evolutionStage) {
+        setStage(evolutionStage);
       }
     }
-  }, [pokemonName, validPokemon]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pokemonNumber]);
 
   // Load card data into form when a card is selected
   useEffect(() => {
@@ -153,13 +162,12 @@ export const CardEditor: React.FC<CardEditorProps> = ({
       setPokemonName(loadedCard.name);
       if (loadedCard.pokemonNumber) {
         setPokemonNumber(loadedCard.pokemonNumber);
+        // Stage will be auto-set by the pokemonNumber useEffect
       }
       if (loadedCard.hp) {
         setHp(loadedCard.hp);
       }
-      if (loadedCard.stage) {
-        setStage(loadedCard.stage);
-      }
+      // Note: Stage is now auto-determined from Pokemon number, not from loaded card
       if (loadedCard.pokemonType) {
         const apiType = loadedCard.pokemonType as string;
         setPokemonType(mapApiToPokemonType(apiType));
@@ -643,19 +651,14 @@ export const CardEditor: React.FC<CardEditorProps> = ({
     }
   };
 
-  const energyTypes = Object.values(EnergyType) as string[];
-  const pokemonTypes = Object.values(PokemonType) as string[];
+  // Only use basic types from original 151 Pokemon
+  const energyTypes = BASIC_ENERGY_TYPES as readonly string[];
+  const pokemonTypes = BASIC_POKEMON_TYPES as readonly string[];
+  // Only support BASIC, STAGE_1, and STAGE_2 for now
   const stages: string[] = [
     EvolutionStage.BASIC,
     EvolutionStage.STAGE_1,
     EvolutionStage.STAGE_2,
-    'VMAX',
-    'VSTAR',
-    'GX',
-    'EX',
-    EvolutionStage.MEGA,
-    'BREAK',
-    'LEGEND',
   ];
 
   // Get balance category color
@@ -954,6 +957,9 @@ export const CardEditor: React.FC<CardEditorProps> = ({
       ),
     },
   };
+
+  // Compute Pokemon name hint for selected number using static list
+  const pokemonNameHint = pokemonNumber ? getPokemonName(pokemonNumber) : null;
 
   return (
     <div className="max-w-4xl mx-auto p-6">
@@ -1321,32 +1327,15 @@ export const CardEditor: React.FC<CardEditorProps> = ({
               <label htmlFor="pokemonName" className="block text-sm font-medium text-gray-700 mb-2">
                 Pokemon Name <span className="text-red-500">*</span>
               </label>
-              {loadingPokemon ? (
-                <div className="text-sm text-gray-500">Loading Pokemon list...</div>
-              ) : (
-                <select
-                  id="pokemonName"
-                  value={pokemonName}
-                  onChange={(e) => setPokemonName(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                  required
-                >
-                  <option value="">Select a Pokemon</option>
-                  {validPokemon?.map((p) => (
-                    <option key={`${p.name}-${p.pokemonNumber}`} value={p.name}>
-                      {p.name} (#{p.pokemonNumber})
-                    </option>
-                  ))}
-                  {/* Add the loaded Pokemon if it's not in the list */}
-                  {loadedCard?.name && 
-                   loadedCard?.pokemonNumber && 
-                   !validPokemon?.some(p => p.name === loadedCard.name && p.pokemonNumber === loadedCard.pokemonNumber) && (
-                    <option value={loadedCard.name}>
-                      {loadedCard.name} (#{loadedCard.pokemonNumber})
-                    </option>
-                  )}
-                </select>
-              )}
+              <input
+                type="text"
+                id="pokemonName"
+                value={pokemonName}
+                onChange={(e) => setPokemonName(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Enter Pokemon name"
+                required
+              />
               {errors.pokemonName && (
                 <p className="mt-1 text-sm text-red-600">{errors.pokemonName}</p>
               )}
@@ -1356,16 +1345,30 @@ export const CardEditor: React.FC<CardEditorProps> = ({
             <div>
               <label htmlFor="pokemonNumber" className="block text-sm font-medium text-gray-700 mb-2">
                 Pokemon Number <span className="text-red-500">*</span>
+                {pokemonNameHint && (
+                  <span className="text-xs text-gray-500 font-normal ml-2">
+                    ({pokemonNameHint})
+                  </span>
+                )}
               </label>
-              <input
-                type="text"
+              <select
                 id="pokemonNumber"
                 value={pokemonNumber}
                 onChange={(e) => setPokemonNumber(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
                 required
-                readOnly={!!pokemonName}
-              />
+              >
+                <option value="">Select Pokemon Number</option>
+                {Array.from({ length: 151 }, (_, i) => i + 1).map((num) => {
+                  const numStr = num.toString();
+                  const pokemonName = POKEMON_NAMES[num as keyof typeof POKEMON_NAMES];
+                  return (
+                    <option key={num} value={numStr}>
+                      {num}{pokemonName ? ` - ${pokemonName}` : ''}
+                    </option>
+                  );
+                })}
+              </select>
               {errors.pokemonNumber && (
                 <p className="mt-1 text-sm text-red-600">{errors.pokemonNumber}</p>
               )}
@@ -1394,13 +1397,15 @@ export const CardEditor: React.FC<CardEditorProps> = ({
             <div>
               <label htmlFor="stage" className="block text-sm font-medium text-gray-700 mb-2">
                 Evolution Stage <span className="text-red-500">*</span>
+                <span className="text-xs text-gray-500 font-normal ml-2">(Auto-selected from Pokemon number)</span>
               </label>
               <select
                 id="stage"
                 value={stage}
                 onChange={(e) => setStage(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 bg-gray-100 cursor-not-allowed"
                 required
+                disabled
               >
                 {stages.map((s) => (
                   <option key={s} value={s}>

@@ -14,19 +14,23 @@ export enum CardType {
 
 /**
  * Pokemon elemental types
+ * Note: Original 151 Pokemon (Gen 1) only had 7 basic types
  */
 export enum PokemonType {
+  // Basic types from original 151 Pokemon
   GRASS = 'GRASS',
   FIRE = 'FIRE',
   WATER = 'WATER',
   LIGHTNING = 'LIGHTNING',
   PSYCHIC = 'PSYCHIC',
   FIGHTING = 'FIGHTING',
+  COLORLESS = 'COLORLESS',
+  
+  // Later generation types (not in original 151)
   DARKNESS = 'DARKNESS',
   METAL = 'METAL',
   FAIRY = 'FAIRY',
   DRAGON = 'DRAGON',
-  COLORLESS = 'COLORLESS',
 }
 
 /**
@@ -98,19 +102,23 @@ export enum TrainerType {
 
 /**
  * Energy card types (matches PokemonType but separate enum for clarity)
+ * Note: Original 151 Pokemon (Gen 1) only had 7 basic energy types
  */
 export enum EnergyType {
+  // Basic energy types from original 151 Pokemon
   GRASS = 'GRASS',
   FIRE = 'FIRE',
   WATER = 'WATER',
   LIGHTNING = 'LIGHTNING',
   PSYCHIC = 'PSYCHIC',
   FIGHTING = 'FIGHTING',
+  COLORLESS = 'COLORLESS',
+  
+  // Later generation energy types (not in original 151)
   DARKNESS = 'DARKNESS',
   METAL = 'METAL',
   FAIRY = 'FAIRY',
   DRAGON = 'DRAGON',
-  COLORLESS = 'COLORLESS',
 }
 
 /**
