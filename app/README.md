@@ -333,7 +333,13 @@ npm install --legacy-peer-deps
 
 ## 📄 License
 
-This project is open source.
+This project is licensed under the MIT License with educational use disclaimer - see the [LICENSE](../LICENSE) file for details.
+
+**IMPORTANT**: This project contains references to Pokémon content for educational purposes only. Not affiliated with Nintendo, The Pokémon Company, or Game Freak. No commercial use permitted.
+
+## 🤝 Contributing
+
+We welcome contributions! Please read our [Contributing Guidelines](../docs/CONTRIBUTING.md) for details on how to submit pull requests, report issues, and contribute to the project.
 
 ## 👥 Authors
 

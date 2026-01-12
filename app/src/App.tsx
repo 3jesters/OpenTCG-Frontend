@@ -9,7 +9,6 @@ import {
   SearchPage,
   CardEditorPage,
   NotFoundPage,
-  ApiTestPage,
 } from './features/cards/presentation/pages';
 import {
   TournamentListPage,
@@ -86,7 +85,6 @@ function App() {
                   <Route path={ROUTE_PATTERNS.TOURNAMENT_DETAIL} element={<TournamentDetailPage />} />
                   <Route path={ROUTE_PATTERNS.DECK_DETAIL} element={<DeckDetailPage />} />
                   <Route path={ROUTE_PATTERNS.MATCH} element={<MatchPage />} />
-                  <Route path="/api-test" element={<ApiTestPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
               </main>

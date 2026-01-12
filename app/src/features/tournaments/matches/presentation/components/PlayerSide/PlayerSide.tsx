@@ -95,15 +95,6 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
                   ? Math.min(activePokemon.currentHp, cardHp) 
                   : activePokemon.currentHp;
                 
-                // Log warning if HP mismatch detected (only in development)
-                if (process.env.NODE_ENV === 'development' && cardHp && cardHp !== activePokemon.maxHp) {
-                  console.warn(
-                    `[PlayerSide] HP mismatch for ${activePokemon.cardId}: ` +
-                    `Backend says ${activePokemon.maxHp} HP, but card data says ${cardHp} HP. ` +
-                    `Using card data (${cardHp} HP) as fallback.`
-                  );
-                }
-                
                 // Check if active Pokemon has available actions (ATTACK, RETREAT, USE_ABILITY)
                 const hasActivePokemonActions = availableActions.some(action => 
                   action === PlayerActionType.ATTACK || 
@@ -211,15 +202,6 @@ export const PlayerSide: React.FC<PlayerSideProps> = ({
                 const currentHp = cardHp && cardHp !== pokemon.maxHp 
                   ? Math.min(pokemon.currentHp, cardHp) 
                   : pokemon.currentHp;
-                
-                // Log warning if HP mismatch detected (only in development)
-                if (process.env.NODE_ENV === 'development' && cardHp && cardHp !== pokemon.maxHp) {
-                  console.warn(
-                    `[PlayerSide] HP mismatch for bench ${pokemon.cardId}: ` +
-                    `Backend says ${pokemon.maxHp} HP, but card data says ${cardHp} HP. ` +
-                    `Using card data (${cardHp} HP) as fallback.`
-                  );
-                }
                 
                 const pokemonWithCorrectHp = {
                   ...pokemon,

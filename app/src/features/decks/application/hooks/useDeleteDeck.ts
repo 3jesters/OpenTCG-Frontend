@@ -8,7 +8,7 @@ import {
   useQueryClient,
   UseMutationResult,
 } from '@tanstack/react-query';
-import { deleteDeck, getDeckById } from '../../infrastructure/api';
+import { deleteDeck } from '../../infrastructure/api';
 
 /**
  * Hook to delete a deck

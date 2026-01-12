@@ -65,12 +65,8 @@ export const DiscardPileSelectionModal: React.FC<
 
   // If discardPileCards is provided, use it; otherwise show message that cards aren't available
   const availableCards = useMemo(() => {
-    if (process.env.NODE_ENV === 'development') {
-      // eslint-disable-next-line no-console
-      console.log('[DiscardPileSelectionModal] discardPileCards:', discardPileCards, 'discardCount:', discardCount);
-    }
     return discardPileCards && discardPileCards.length > 0 ? discardPileCards : [];
-  }, [discardPileCards, discardCount]);
+  }, [discardPileCards]);
 
   // Filter cards by cardType if specified
   // Return array of { cardId, index } pairs to track individual instances
@@ -225,13 +221,7 @@ export const DiscardPileSelectionModal: React.FC<
                     if (!card) {
                       // Fallback: try both playerCards and opponentCards
                       card = playerCards?.get(cardId) || opponentCards?.get(cardId);
-                      if (process.env.NODE_ENV === 'development' && !card) {
-                        // eslint-disable-next-line no-console
-                        console.warn('[DiscardPileSelectionModal] Card not found in any map:', cardId, {
-                          playerCardsKeys: Array.from(playerCards?.keys() || []).slice(0, 5),
-                          opponentCardsKeys: Array.from(opponentCards?.keys() || []).slice(0, 5),
-                        });
-                      }
+                      // Card not found in maps - will render placeholder
                     }
                     const selected = selectedIndices.has(index);
 

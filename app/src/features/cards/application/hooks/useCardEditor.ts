@@ -77,7 +77,7 @@ export const useValidPokemon = (): UseQueryResult<ValidPokemon[], Error> => {
         });
       } catch (error) {
         // If loaded cards fetch fails, continue with available sets
-        console.warn('Failed to fetch loaded cards:', error);
+        // Silently handle error - this is not critical
       }
 
       // Note: We don't fetch Pokemon from preview sets here because CardSummary

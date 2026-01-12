@@ -86,10 +86,6 @@ export const MatchCard: React.FC<MatchCardProps> = ({
           navigate(ROUTES.TOURNAMENTS);
         }
       } catch (error) {
-        if (process.env.NODE_ENV === 'development') {
-          // eslint-disable-next-line no-console
-          console.error('Failed to cancel match:', error);
-        }
         alert('Failed to cancel match. Please try again.');
       } finally {
         setIsCancelling(false);

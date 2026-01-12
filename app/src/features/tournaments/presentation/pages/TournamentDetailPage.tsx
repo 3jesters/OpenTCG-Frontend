@@ -89,7 +89,7 @@ export const TournamentDetailPage: React.FC = () => {
     try {
       await deleteDeck.mutateAsync({ id: deckId, tournamentId: id });
     } catch (err) {
-      console.error('Failed to delete deck:', err);
+      // Error is already handled by mutation error state
     }
   };
 
@@ -98,7 +98,7 @@ export const TournamentDetailPage: React.FC = () => {
     try {
       await validateDeck.mutateAsync({ id: deckId, tournamentId: id });
     } catch (err) {
-      console.error('Failed to validate deck:', err);
+      // Error is already handled by mutation error state
     }
   };
 

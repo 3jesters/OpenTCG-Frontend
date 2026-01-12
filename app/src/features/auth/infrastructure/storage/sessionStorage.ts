@@ -13,7 +13,7 @@ export const getStoredUsername = (): string | null => {
     const username = sessionStorage.getItem(USERNAME_KEY);
     return username ? username : null;
   } catch (error) {
-    console.error('Error reading from sessionStorage:', error);
+    // SessionStorage not available
     return null;
   }
 };
@@ -25,7 +25,7 @@ export const setStoredUsername = (username: string): void => {
   try {
     sessionStorage.setItem(USERNAME_KEY, username);
   } catch (error) {
-    console.error('Error writing to sessionStorage:', error);
+    // SessionStorage not available
   }
 };
 
@@ -36,7 +36,7 @@ export const clearStoredUsername = (): void => {
   try {
     sessionStorage.removeItem(USERNAME_KEY);
   } catch (error) {
-    console.error('Error clearing sessionStorage:', error);
+    // SessionStorage not available
   }
 };
 

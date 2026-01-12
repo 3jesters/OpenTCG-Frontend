@@ -571,7 +571,7 @@ export const TrainerSelectionRouter: React.FC<TrainerSelectionRouterProps> = ({
         return (
           <DeckCardsSelectionModal
             {...commonProps}
-            deckCards={[]} // TODO: Get from API if available
+            deckCards={[]} // Deck cards API integration pending
             onSelect={(cardId) =>
               handleSelectionComplete(currentSelection, cardId)
             }

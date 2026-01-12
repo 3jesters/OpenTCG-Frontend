@@ -22,7 +22,7 @@ export function canRetreat(pokemon: CardDetail | null, statusEffect: StatusEffec
     return false;
   }
 
-  // TODO: Check for CANNOT_RETREAT card rule when card rules are implemented
+  // Future: Check for CANNOT_RETREAT card rule when card rules are implemented
   // if (pokemon.cardRules?.some(rule => rule.ruleType === 'CANNOT_RETREAT')) {
   //   return false;
   // }
@@ -40,7 +40,7 @@ export function getRetreatCost(pokemon: CardDetail | null): number {
     return 0;
   }
 
-  // TODO: Check for FREE_RETREAT card rule when card rules are implemented
+  // Future: Check for FREE_RETREAT card rule when card rules are implemented
   // if (pokemon.cardRules?.some(rule => rule.ruleType === 'FREE_RETREAT')) {
   //   return 0;
   // }

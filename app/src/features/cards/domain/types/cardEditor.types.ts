@@ -3,7 +3,7 @@
  * TypeScript types for card editor API requests and responses
  */
 
-import { EnergyType, PokemonType, EvolutionStage, AbilityActivationType } from '../../../../types/enums';
+import { EnergyType } from '../../../../types/enums';
 
 /**
  * Attack effect for card editor

@@ -9,10 +9,7 @@
  *   const { matchState, playerDeck, opponentDeck, isLoading, decksCached, isFetching } = useMatchDecks(matchId, playerId);
  * 
  *   // Check cache status
- *   console.log('Decks cached:', decksCached);
- *   console.log('Player deck cached:', playerDeck.isCached);
- *   console.log('Opponent deck cached:', opponentDeck.isCached);
- *   console.log('Currently fetching:', isFetching);
+ *   // decksCached, playerDeck.isCached, opponentDeck.isCached, isFetching
  * 
  *   if (isLoading) return <div>Loading...</div>;
  * 

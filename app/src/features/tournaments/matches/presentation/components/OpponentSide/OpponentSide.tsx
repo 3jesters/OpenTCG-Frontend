@@ -90,15 +90,6 @@ export const OpponentSide: React.FC<OpponentSideProps> = ({
                   ? Math.min(pokemon.currentHp, cardHp) 
                   : pokemon.currentHp;
                 
-                // Log warning if HP mismatch detected (only in development)
-                if (process.env.NODE_ENV === 'development' && cardHp && cardHp !== pokemon.maxHp) {
-                  console.warn(
-                    `[OpponentSide] HP mismatch for bench ${pokemon.cardId}: ` +
-                    `Backend says ${pokemon.maxHp} HP, but card data says ${cardHp} HP. ` +
-                    `Using card data (${cardHp} HP) as fallback.`
-                  );
-                }
-                
                 const pokemonWithCorrectHp = {
                   ...pokemon,
                   currentHp,
@@ -161,15 +152,6 @@ export const OpponentSide: React.FC<OpponentSideProps> = ({
                 const currentHp = cardHp && cardHp !== activePokemon.maxHp 
                   ? Math.min(activePokemon.currentHp, cardHp) 
                   : activePokemon.currentHp;
-                
-                // Log warning if HP mismatch detected (only in development)
-                if (process.env.NODE_ENV === 'development' && cardHp && cardHp !== activePokemon.maxHp) {
-                  console.warn(
-                    `[OpponentSide] HP mismatch for ${activePokemon.cardId}: ` +
-                    `Backend says ${activePokemon.maxHp} HP, but card data says ${cardHp} HP. ` +
-                    `Using card data (${cardHp} HP) as fallback.`
-                  );
-                }
                 
                 return (
                   <div className="w-24 h-32">

@@ -38,7 +38,7 @@ export const PrizeCardsSelectionModal: React.FC<
   opponentCards: _opponentCards,
   onSelect,
   onClose,
-  onCardDoubleClick,
+  onCardDoubleClick: _onCardDoubleClick,
   title = 'Select Prize Card',
   description,
 }) => {

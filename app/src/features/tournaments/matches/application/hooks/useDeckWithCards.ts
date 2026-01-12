@@ -46,15 +46,15 @@ export interface DeckWithCards {
  * 
  * // Check if deck is cached
  * if (isCached) {
- *   console.log('Deck is cached, last updated at:', new Date(dataUpdatedAt));
+ *   // Deck is cached, last updated at: new Date(dataUpdatedAt)
  * } else if (isFetching) {
- *   console.log('Fetching deck from API...');
+ *   // Fetching deck from API...
  * }
  * 
  * // Access card details directly from the cards map
  * const card = cards.get('pokemon-base-set-v1.0-pikachu--60');
  * if (card) {
- *   console.log('Card image:', card.imageUrl);
+ *   // Access card.imageUrl
  * }
  * ```
  */
@@ -95,14 +95,6 @@ export const useDeckWithCards = (
         // Always add the card if it exists, even if imageUrl is missing
         // The GameCard component will handle missing imageUrl with fallback
         cards.set(deckCard.cardId, deckCard.card);
-        if (!deckCard.card.imageUrl) {
-          // Card data exists but missing imageUrl - log for debugging
-          console.warn(`[useDeckWithCards] Card ${deckCard.cardId} (${deckCard.card.name || 'unknown'}) missing imageUrl`, deckCard.card);
-        }
-      } else {
-        // Card property is missing - this means the API didn't return full card details
-        // This could happen if the backend hasn't been updated yet
-        console.warn(`[useDeckWithCards] Deck card ${deckCard.cardId} missing card property. API may not be returning full card details.`);
       }
     });
     

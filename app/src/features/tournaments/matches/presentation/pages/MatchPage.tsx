@@ -449,13 +449,6 @@ export const MatchPage: React.FC = () => {
                 );
                 if (benchIndex !== undefined && benchIndex >= 0 && benchIndex < 5) {
                   actionData.target = `BENCH_${benchIndex}` as PokemonPosition;
-                  // Log warning in development
-                  if (process.env.NODE_ENV === 'development') {
-                    console.warn(
-                      `[MatchPage] Pokemon position missing for instanceId ${pokemon.instanceId}, ` +
-                      `calculated from bench index: ${actionData.target}`
-                    );
-                  }
                 } else {
                   // Could not determine position
                   handleClearSelection();
@@ -467,12 +460,6 @@ export const MatchPage: React.FC = () => {
               }
             } else {
               // Pokemon not found in bench
-              if (process.env.NODE_ENV === 'development') {
-                console.error(
-                  `[MatchPage] Pokemon not found in bench for targetInstanceKey: ${targetInstanceKey}. ` +
-                  `Bench pokemon instanceKeys: ${currentMatchState.playerState.bench?.map(p => `bench-${p.instanceId}-${p.cardId}`).join(', ')}`
-                );
-              }
               handleClearSelection();
               messageStore.addMessage(MessageType.ERROR, 'Could not find target Pokemon. Please try selecting the Pokemon again.', {
                 title: 'Target Error',
@@ -1452,18 +1439,6 @@ export const MatchPage: React.FC = () => {
         const playerDiscardPile = currentMatchState.playerState.discardPile || [];
         const opponentDiscardPile = currentMatchState.opponentState.discardPile || [];
         const discardPileCards = discardPileModalTarget === 'PLAYER' ? playerDiscardPile : opponentDiscardPile;
-        
-        if (process.env.NODE_ENV === 'development') {
-          // eslint-disable-next-line no-console
-          console.log('[MatchPage] Discard pile modal data:', {
-            target: discardPileModalTarget,
-            playerDiscardPile,
-            opponentDiscardPile,
-            selectedDiscardPile: discardPileCards,
-            playerDiscardCount: currentMatchState.playerState.discardCount,
-            opponentDiscardCount: currentMatchState.opponentState.discardCount,
-          });
-        }
         
         return (
           <DiscardPileSelectionModal

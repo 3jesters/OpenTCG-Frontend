@@ -24,7 +24,6 @@ export const SetPrizeCardsState: React.FC<SetPrizeCardsStateProps> = ({
   matchState,
   playerCards,
   opponentCards,
-  isPlayerTurn = false,
   onCardDoubleClick,
   onAction,
   onCardClick,
@@ -50,7 +49,6 @@ export const SetPrizeCardsState: React.FC<SetPrizeCardsStateProps> = ({
   // Check opponent status
   const opponentHasSetPrizeCards = matchState.opponentState.prizeCardsRemaining > 0;
   const opponentDeckId = matchState.opponentDeckId;
-  const playerDeckId = matchState.playerDeckId;
   const isOpponentDeckVisible = opponentDeckId !== null;
 
   // Track deck count changes to detect when prize cards are set

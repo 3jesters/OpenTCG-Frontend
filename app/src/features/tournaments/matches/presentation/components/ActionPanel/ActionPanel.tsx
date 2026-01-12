@@ -422,12 +422,6 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
           }
           
           if (!card) {
-            if (process.env.NODE_ENV === 'development') {
-              // eslint-disable-next-line no-console
-              console.error('[ActionPanel] PLAY_TRAINER - Card not found in playerCards map:', selectedCardId);
-              // eslint-disable-next-line no-console
-              console.log('[ActionPanel] PLAY_TRAINER - Available cardIds:', Array.from(playerCards.keys()));
-            }
             setErrorMessage(`Card ${selectedCardId} not found. Please try selecting the card again.`);
             clearError();
             // Clear selection on error
@@ -451,17 +445,8 @@ export const ActionPanel: React.FC<ActionPanelProps> = ({
               setSelectedTrainerInstanceId(card.instanceId); // Store instanceId from card object
               setShowTrainerSelection(true);
               return;
-            } else if (process.env.NODE_ENV === 'development') {
-              // eslint-disable-next-line no-console
-              console.warn('[ActionPanel] PLAY_TRAINER - Card has no trainerEffects or empty array:', card);
             }
-          } else if (process.env.NODE_ENV === 'development') {
-            // eslint-disable-next-line no-console
-            console.warn('[ActionPanel] PLAY_TRAINER - Card is not CardDetail (no trainerEffects property):', card);
           }
-        } else if (process.env.NODE_ENV === 'development') {
-          // eslint-disable-next-line no-console
-          console.error('[ActionPanel] PLAY_TRAINER - playerCards is null/undefined');
         }
         // Fallback to old behavior if no trainerEffects or empty array
         setPendingAction({ type: actionType, data: actionData });
