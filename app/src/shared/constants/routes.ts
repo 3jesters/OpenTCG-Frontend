@@ -19,6 +19,7 @@ export const ROUTES = {
   DECKS: '/decks',
   DECK_DETAIL: (id: string) => `/decks/${id}`,
   MATCH: (matchId: string) => `/matches/${matchId}`,
+  OAUTH_CALLBACK: '/auth/callback',
 } as const;
 
 /**
@@ -36,5 +37,6 @@ export const ROUTE_PATTERNS = {
   DECKS: '/decks',
   DECK_DETAIL: '/decks/:id',
   MATCH: '/matches/:matchId',
+  OAUTH_CALLBACK: '/auth/callback',
 } as const;
 

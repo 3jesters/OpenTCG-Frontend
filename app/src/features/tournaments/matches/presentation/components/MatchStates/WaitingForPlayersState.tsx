@@ -20,19 +20,19 @@ export const WaitingForPlayersState: React.FC<WaitingForPlayersStateProps> = ({
   tournamentId,
 }) => {
   const navigate = useNavigate();
-  const { username } = useAuth();
+  const { user } = useAuth();
   const cancelMatch = useCancelMatch();
   const [isCancelling, setIsCancelling] = useState(false);
 
   const handleCancelMatch = async () => {
-    if (!username || !matchState.matchId) return;
+    if (!user || !matchState.matchId) return;
 
     if (window.confirm('Are you sure you want to cancel this match? This action cannot be undone.')) {
       setIsCancelling(true);
       try {
         await cancelMatch.mutateAsync({
           matchId: matchState.matchId,
-          playerId: username,
+          playerId: user.id,
           tournamentId: tournamentId || undefined,
         });
         
@@ -63,7 +63,7 @@ export const WaitingForPlayersState: React.FC<WaitingForPlayersStateProps> = ({
         <div className="mt-8 mb-6">
           <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
         </div>
-        {username && (
+        {user && (
           <button
             onClick={handleCancelMatch}
             disabled={isCancelling}

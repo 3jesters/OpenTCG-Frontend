@@ -30,7 +30,7 @@ export const CreateMatchModal: React.FC<CreateMatchModalProps> = ({
   const createMatch = useCreateMatch();
   const { data: decksData, isLoading: decksLoading } = useDecks(tournamentId);
   const { data: aiPlayersData, isLoading: aiPlayersLoading } = useAiPlayers();
-  const { username } = useAuth();
+  const { user } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,7 +38,7 @@ export const CreateMatchModal: React.FC<CreateMatchModalProps> = ({
 
     // Validate required fields for AI matches
     if (matchType === 'ai') {
-      if (!username) {
+      if (!user) {
         setError('You must be logged in to create a match against AI. Player ID is required.');
         return;
       }
@@ -61,7 +61,7 @@ export const CreateMatchModal: React.FC<CreateMatchModalProps> = ({
     try {
       const request: CreateMatchRequest = {
         tournamentId,
-        player1Id: username || undefined,
+        player1Id: user?.id || undefined,
         player1DeckId: finalDeckId,
         vsAi: matchType === 'ai',
         aiPlayerId: matchType === 'ai' ? selectedAiPlayerId : undefined,
@@ -145,10 +145,10 @@ export const CreateMatchModal: React.FC<CreateMatchModalProps> = ({
               />
             </div>
 
-            {username && (
+            {user && (
               <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-md">
                 <p className="text-sm text-blue-800">
-                  Creating match as: <span className="font-semibold">{username}</span>
+                  Creating match as: <span className="font-semibold">{user.getDisplayName()}</span>
                 </p>
               </div>
             )}

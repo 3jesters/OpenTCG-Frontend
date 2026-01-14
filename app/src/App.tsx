@@ -20,6 +20,7 @@ import { useAuthStore } from './features/auth/application/state/authStore';
 import { useAuth } from './features/auth/application/hooks';
 import { LoginModal } from './features/auth/presentation/components/LoginModal';
 import { ProfileManager } from './features/auth/presentation/components/ProfileManager';
+import { OAuthCallbackPage } from './features/auth/presentation/pages';
 
 function App() {
   const initialize = useAuthStore((state) => state.initialize);
@@ -28,7 +29,9 @@ function App() {
 
   // Initialize auth store on mount
   useEffect(() => {
-    initialize();
+    initialize().catch((error) => {
+      console.error('Failed to initialize auth:', error);
+    });
   }, [initialize]);
 
   return (
@@ -85,6 +88,7 @@ function App() {
                   <Route path={ROUTE_PATTERNS.TOURNAMENT_DETAIL} element={<TournamentDetailPage />} />
                   <Route path={ROUTE_PATTERNS.DECK_DETAIL} element={<DeckDetailPage />} />
                   <Route path={ROUTE_PATTERNS.MATCH} element={<MatchPage />} />
+                  <Route path={ROUTE_PATTERNS.OAUTH_CALLBACK} element={<OAuthCallbackPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
               </main>

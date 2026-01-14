@@ -3,10 +3,17 @@
  * Base HTTP client with error handling and type safety
  */
 
-import axios, { AxiosInstance, AxiosError, AxiosRequestConfig } from 'axios';
+import axios, {
+  AxiosInstance,
+  AxiosError,
+  AxiosRequestConfig,
+  InternalAxiosRequestConfig,
+} from 'axios';
 import { API_BASE_URL } from '../constants';
 import { ApiError } from '../../types';
 import { ApiQueryParams, ApiRequestBody } from '../types/common.types';
+import { getAccessToken, getRefreshToken, updateTokens, clearTokens } from '../../features/auth/infrastructure/storage/tokenStorage';
+import { API_ENDPOINTS } from '../constants';
 
 /**
  * Custom error class for API errors
@@ -41,10 +48,13 @@ export class ApiClient {
       },
     });
 
-    // Request interceptor
+    // Request interceptor: Add auth token to requests
     this.client.interceptors.request.use(
-      (config) => {
-        // Add any auth tokens or custom headers here if needed
+      (config: InternalAxiosRequestConfig) => {
+        const token = getAccessToken();
+        if (token && config.headers) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
         return config;
       },
       (error) => {
@@ -52,11 +62,69 @@ export class ApiClient {
       }
     );
 
-    // Response interceptor
+    // Response interceptor: Handle token expiration and refresh
     this.client.interceptors.response.use(
       (response) => response,
-      (error) => {
-        return Promise.reject(this.handleError(error));
+      async (error: AxiosError) => {
+        const originalRequest = error.config as InternalAxiosRequestConfig & {
+          _retry?: boolean;
+        };
+
+        // If 401 and haven't retried yet, try to refresh token
+        if (error.response?.status === 401 && !originalRequest._retry) {
+          originalRequest._retry = true;
+
+          try {
+            const refreshToken = getRefreshToken();
+            if (!refreshToken) {
+              // No refresh token, clear everything and throw error
+              clearTokens();
+              throw new Error('Authentication required');
+            }
+
+            // Attempt to refresh token directly (avoid circular dependency)
+            const refreshResponse = await axios.post<{
+              accessToken: string;
+              refreshToken: string;
+            }>(
+              `${API_BASE_URL}${API_ENDPOINTS.AUTH.REFRESH}`,
+              { refreshToken },
+              {
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+              }
+            );
+            updateTokens(
+              refreshResponse.data.accessToken,
+              refreshResponse.data.refreshToken
+            );
+
+            // Retry original request with new token
+            const newToken = getAccessToken();
+            if (newToken && originalRequest.headers) {
+              originalRequest.headers.Authorization = `Bearer ${newToken}`;
+              return this.client(originalRequest);
+            }
+          } catch (refreshError) {
+            // Refresh failed, clear tokens
+            clearTokens();
+            // Redirect to login or handle error
+            if (typeof window !== 'undefined') {
+              // Only redirect in browser environment
+              window.location.href = '/';
+            }
+            return Promise.reject(
+              new Error('Session expired. Please log in again.')
+            );
+          }
+        }
+
+        return Promise.reject(
+          this.handleError(
+            error as AxiosError<ApiError & { requirement?: unknown; availableEnergy?: unknown }>
+          )
+        );
       }
     );
   }

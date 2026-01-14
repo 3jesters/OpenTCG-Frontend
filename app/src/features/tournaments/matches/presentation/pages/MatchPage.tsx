@@ -39,9 +39,9 @@ export const MatchPage: React.FC = () => {
   const { matchId } = useParams<{ matchId: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { username } = useAuth();
-  // Use username from auth context only (no URL param fallback)
-  const playerId = username || undefined;
+  const { user } = useAuth();
+  // Use user ID from auth context only (no URL param fallback)
+  const playerId = user?.id || undefined;
 
   // Selection state for click-and-point mechanism
   const [selectionState, setSelectionState] = useState<SelectionState>({
@@ -1428,7 +1428,7 @@ export const MatchPage: React.FC = () => {
           firstPlayer={currentMatchState.firstPlayer || currentMatchState.currentPlayer || null}
           currentPlayer={currentMatchState.currentPlayer || null}
           myPlayerIdentifier={myPlayerIdentifier || null}
-          myUsername={username || null}
+          myUsername={user?.getDisplayName() || null}
           opponentUsername={null} // Opponent username not available in match state response
           onClose={() => setShowCoinTossResultModal(false)}
         />

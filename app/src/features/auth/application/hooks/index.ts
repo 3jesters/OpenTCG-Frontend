@@ -4,4 +4,6 @@
  */
 
 export { useAuth } from './useAuth';
+export { useAuthMethod } from './useAuthMethod';
+export type { AuthMethod } from './useAuthMethod';
 

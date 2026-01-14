@@ -30,13 +30,13 @@ export const JoinMatchModal: React.FC<JoinMatchModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const joinMatch = useJoinMatch();
   const { data: decksData, isLoading: decksLoading } = useDecks(tournamentId);
-  const { username, isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (!isAuthenticated || !username) {
+    if (!isAuthenticated || !user) {
       setError('You must be logged in to join a match');
       return;
     }
@@ -49,7 +49,7 @@ export const JoinMatchModal: React.FC<JoinMatchModalProps> = ({
     try {
       await joinMatch.mutateAsync({
         matchId,
-        playerId: username,
+        playerId: user.id,
         deckId: selectedDeckId,
       });
       
@@ -117,10 +117,10 @@ export const JoinMatchModal: React.FC<JoinMatchModalProps> = ({
               </div>
             )}
 
-            {isAuthenticated && username && (
+            {isAuthenticated && user && (
               <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-md">
                 <p className="text-sm text-blue-800">
-                  Joining as: <span className="font-semibold">{username}</span>
+                  Joining as: <span className="font-semibold">{user.getDisplayName()}</span>
                 </p>
               </div>
             )}

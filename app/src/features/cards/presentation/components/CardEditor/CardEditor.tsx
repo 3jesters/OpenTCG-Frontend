@@ -39,7 +39,7 @@ export const CardEditor: React.FC<CardEditorProps> = ({
   onSuccess,
   onCancel,
 }) => {
-  const { username } = useAuth();
+  const { user } = useAuth();
   const createCard = useCreateCard();
   const { data: availableSets } = useAvailableSets();
 
@@ -255,7 +255,7 @@ export const CardEditor: React.FC<CardEditorProps> = ({
     if (!hp || hp < 1) newErrors.hp = 'HP must be at least 1';
     if (!stage) newErrors.stage = 'Stage is required';
     if (!pokemonType) newErrors.pokemonType = 'Pokemon type is required';
-    if (!username) newErrors.createdBy = 'You must be logged in to create cards';
+    if (!user) newErrors.createdBy = 'You must be logged in to create cards';
 
     if (attacks.length > 2) {
       newErrors.attacks = 'Maximum 2 attacks allowed';
@@ -315,7 +315,7 @@ export const CardEditor: React.FC<CardEditorProps> = ({
       return;
     }
 
-    if (!username) {
+    if (!user) {
       setSubmitError('You must be logged in to create cards');
       return;
     }
@@ -327,7 +327,7 @@ export const CardEditor: React.FC<CardEditorProps> = ({
         hp,
         stage,
         pokemonType: mapPokemonTypeToApi(pokemonType),
-        createdBy: username,
+        createdBy: user.id,
         ...(retreatCost !== undefined && { retreatCost }),
         ...(weakness && { weakness }),
         ...(resistance && { resistance }),

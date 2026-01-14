@@ -7,7 +7,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../../../application/hooks';
 
 export const ProfileManager: React.FC = () => {
-  const { username, logout } = useAuth();
+  const { user, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -31,14 +31,17 @@ export const ProfileManager: React.FC = () => {
     };
   }, [isOpen]);
 
-  const handleSignOut = () => {
-    logout();
+  const handleSignOut = async () => {
+    await logout();
     setIsOpen(false);
   };
 
-  if (!username) {
+  if (!user) {
     return null;
   }
+
+  const displayName = user.getDisplayName();
+  const userPicture = user.hasPicture() ? user.picture : null;
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -48,20 +51,28 @@ export const ProfileManager: React.FC = () => {
         aria-label="Profile menu"
         aria-expanded={isOpen}
       >
-        <svg
-          className="w-5 h-5"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+        {userPicture ? (
+          <img
+            src={userPicture}
+            alt={displayName}
+            className="w-8 h-8 rounded-full"
           />
-        </svg>
-        <span className="font-medium">{username}</span>
+        ) : (
+          <svg
+            className="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+            />
+          </svg>
+        )}
+        <span className="font-medium">{displayName}</span>
         <svg
           className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}
           fill="none"
@@ -78,10 +89,23 @@ export const ProfileManager: React.FC = () => {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-gray-200 py-1 z-50">
+        <div className="absolute right-0 mt-2 w-56 bg-white rounded-md shadow-lg border border-gray-200 py-1 z-50">
           <div className="px-4 py-2 border-b border-gray-200">
-            <p className="text-sm font-medium text-gray-900">{username}</p>
-            <p className="text-xs text-gray-500">Logged in</p>
+            <div className="flex items-center gap-3 mb-2">
+              {userPicture && (
+                <img
+                  src={userPicture}
+                  alt={displayName}
+                  className="w-10 h-10 rounded-full"
+                />
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-900 truncate">
+                  {displayName}
+                </p>
+                <p className="text-xs text-gray-500 truncate">{user.email}</p>
+              </div>
+            </div>
           </div>
           <button
             onClick={handleSignOut}

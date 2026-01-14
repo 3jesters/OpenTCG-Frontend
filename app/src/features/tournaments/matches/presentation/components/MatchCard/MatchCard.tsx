@@ -23,7 +23,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
   tournamentId,
 }) => {
   const navigate = useNavigate();
-  const { username } = useAuth();
+  const { user } = useAuth();
   const cancelMatch = useCancelMatch();
   const [isCancelling, setIsCancelling] = useState(false);
 
@@ -36,7 +36,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({
     match.state === MatchState.BETWEEN_TURNS;
 
   // Check if current user is in the match
-  const isUserInMatch = username ? match.isPlayerInMatch(username) : false;
+  const isUserInMatch = user ? match.isPlayerInMatch(user.id) : false;
   
   // Check if match can be joined (and user is not already in it)
   const canJoinMatch = match.canJoin() && onJoin && !isUserInMatch;
@@ -69,14 +69,14 @@ export const MatchCard: React.FC<MatchCardProps> = ({
 
   const handleCancelMatch = async (e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent card click
-    if (!username) return;
+    if (!user) return;
 
     if (window.confirm('Are you sure you want to cancel this match? This action cannot be undone.')) {
       setIsCancelling(true);
       try {
         await cancelMatch.mutateAsync({
           matchId: match.id,
-          playerId: username,
+          playerId: user.id,
           tournamentId,
         });
         // Navigate to tournament page after successful cancellation

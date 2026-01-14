@@ -20,7 +20,7 @@ import { useAuth } from '../../../auth/application/hooks';
 export const TournamentDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { username } = useAuth();
+  const { user } = useAuth();
   const { data, isLoading, isError, error } = useTournament(id || '');
   const { data: setsData, isLoading: setsLoading } = useAvailableSets();
   const { data: decksData, isLoading: decksLoading } = useDecks(id);
@@ -34,7 +34,7 @@ export const TournamentDetailPage: React.FC = () => {
   const { data: allMatchesData, isLoading: allMatchesLoading } = useMatches(
     id || '',
     undefined, // No state filter - get all matches
-    username
+    user?.id || null
   );
 
   // Filter for waiting matches (WAITING_FOR_PLAYERS state)

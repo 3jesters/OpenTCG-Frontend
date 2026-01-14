@@ -53,5 +53,12 @@ export const API_ENDPOINTS = {
     CANCEL: (id: string) => `/matches/${id}/cancel`,
     AI_PLAYERS: '/matches/ai-players',
   },
+  AUTH: {
+    LOGIN_USERNAME: '/auth/login/username',
+    GOOGLE: '/auth/google',
+    GOOGLE_CALLBACK: '/auth/google/callback',
+    REFRESH: '/auth/refresh',
+    LOGOUT: '/auth/logout',
+  },
 } as const;
 
