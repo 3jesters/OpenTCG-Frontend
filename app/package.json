@@ -1,10 +1,20 @@
 {
   "name": "opentcg-frontend",
   "version": "0.1.0",
-  "description": "Open source trading card game frontend built with React and TypeScript",
+  "description": "An open-source React TypeScript frontend application for browsing and searching trading card game (TCG) cards. Educational fan project based on Pokémon TCG.",
   "author": "OpenTCG Contributors",
   "license": "MIT",
   "private": false,
+  "keywords": [
+    "trading-card-game",
+    "tcg",
+    "pokemon",
+    "react",
+    "typescript",
+    "frontend",
+    "card-game",
+    "educational"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/OpenTCG/OpenTCG-Frontend.git"
@@ -12,7 +22,7 @@
   "bugs": {
     "url": "https://github.com/OpenTCG/OpenTCG-Frontend/issues"
   },
-  "homepage": "/",
+  "homepage": "https://github.com/OpenTCG/OpenTCG-Frontend#readme",
   "dependencies": {
     "@tanstack/react-query": "^5.90.10",
     "@testing-library/dom": "^10.4.1",

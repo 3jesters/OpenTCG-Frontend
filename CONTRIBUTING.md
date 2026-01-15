@@ -41,7 +41,7 @@ By participating in this project, you agree to abide by our Code of Conduct. Ple
 
 3. **Add upstream remote**
    ```bash
-   git remote add upstream https://github.com/ORIGINAL_OWNER/OpenTCG-Frontend.git
+   git remote add upstream https://github.com/OpenTCG/OpenTCG-Frontend.git
    ```
 
 4. **Install dependencies**
@@ -373,8 +373,8 @@ app/
 ## Questions or Need Help?
 
 - **Documentation**: Check [app/README.md](app/README.md) for detailed docs
-- **Issues**: Search [existing issues](https://github.com/OWNER/OpenTCG-Frontend/issues) or create a new one
-- **Discussions**: Use [GitHub Discussions](https://github.com/OWNER/OpenTCG-Frontend/discussions) for questions
+- **Issues**: Search [existing issues](https://github.com/OpenTCG/OpenTCG-Frontend/issues) or create a new one
+- **Discussions**: Use [GitHub Discussions](https://github.com/OpenTCG/OpenTCG-Frontend/discussions) for questions
 
 ## License
 

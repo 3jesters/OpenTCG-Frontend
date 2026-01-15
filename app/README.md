@@ -1,6 +1,8 @@
 # OpenTCG Frontend
 
-A modern React TypeScript frontend application for browsing and searching trading card game (TCG) cards. Built with clean architecture principles and best practices.
+An open-source React TypeScript frontend application for browsing and searching trading card game (TCG) cards. Built with clean architecture principles and best practices.
+
+> **⚠️ LEGAL DISCLAIMER**: This is an educational fan project based on Pokémon TCG. This project contains references to Pokémon characters, names, and game mechanics which are the intellectual property of Nintendo, The Pokémon Company, and Game Freak. This project is **not affiliated with, endorsed by, or associated with** Nintendo, The Pokémon Company, or Game Freak. All Pokémon-related trademarks and copyrights are the property of their respective owners. This project is intended for **educational and non-commercial purposes only**.
 
 ## 🚀 Features
 
@@ -21,7 +23,7 @@ A modern React TypeScript frontend application for browsing and searching tradin
 
 1. **Clone the repository**
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/OpenTCG/OpenTCG-Frontend.git
    cd OpenTCG-Frontend/app
    ```
 
@@ -32,12 +34,12 @@ A modern React TypeScript frontend application for browsing and searching tradin
 
 3. **Set up environment variables**
    
-   Create a `.env.local` file in the `app/` directory:
-   ```env
-   REACT_APP_API_BASE_URL=http://localhost:3000/api/v1
-   REACT_APP_NAME=OpenTCG
-   REACT_APP_ENABLE_ANIMATIONS=true
+   Copy the example environment file and configure it:
+   ```bash
+   cp .env.example .env.local
    ```
+   
+   Edit `.env.local` with your settings (defaults work for local development).
 
 4. **Start the development server**
    ```bash
@@ -314,36 +316,42 @@ npm install --legacy-peer-deps
 - [Frontend Application Guide](../../docs/FRONTEND-APP.md)
 - [Component Guide](../../docs/COMPONENT-GUIDE.md)
 
-## 🤝 Contributing
+## Contributing
+
+Contributions are welcome! Please read our [Contributing Guidelines](../CONTRIBUTING.md) before submitting pull requests.
+
+### Development Setup
 
 1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'feat: add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+2. Create a feature branch: `git checkout -b feature/my-feature`
+3. Make your changes following our coding standards
+4. Write tests for your changes
+5. Ensure all tests pass: `npm test`
+6. Commit with conventional commits: `git commit -m "feat: add new feature"`
+7. Push to your fork: `git push origin feature/my-feature`
+8. Open a Pull Request
 
-### PR Checklist
+## License
 
-- [ ] Tests pass (`npm test`)
-- [ ] Linting passes (`npm run lint`)
-- [ ] Code is formatted (`npm run format`)
-- [ ] TypeScript compiles without errors
-- [ ] Tests written for new features
-- [ ] Documentation updated if needed
+This project is licensed under the MIT License - see the [LICENSE](../LICENSE) file for details.
 
-## 📄 License
+**Important**: The MIT License applies to the code and architecture of this project. Pokémon-related content (characters, names, artwork, game mechanics) remains the intellectual property of Nintendo, The Pokémon Company, and Game Freak. This project is for educational purposes only and is not intended for commercial use.
 
-This project is licensed under the MIT License with educational use disclaimer - see the [LICENSE](../LICENSE) file for details.
+## Acknowledgments
 
-**IMPORTANT**: This project contains references to Pokémon content for educational purposes only. Not affiliated with Nintendo, The Pokémon Company, or Game Freak. No commercial use permitted.
+- Pokémon TCG rules and mechanics by The Pokémon Company
+- Built with [React](https://react.dev/)
+- Inspired by the Pokémon Trading Card Game
 
-## 🤝 Contributing
+## Support
 
-We welcome contributions! Please read our [Contributing Guidelines](../docs/CONTRIBUTING.md) for details on how to submit pull requests, report issues, and contribute to the project.
+- 📫 **Issues**: [GitHub Issues](https://github.com/OpenTCG/OpenTCG-Frontend/issues)
+- 📖 **Documentation**: See `docs/` folder
+- 💬 **Discussions**: [GitHub Discussions](https://github.com/OpenTCG/OpenTCG-Frontend/discussions)
 
-## 👥 Authors
+---
 
-OpenTCG Community
+**Made with ❤️ for the Pokémon TCG community**
 
 ---
 
