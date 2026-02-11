@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CardSummary } from '../../../../../types';
+import { canonicalCardIdForUrl } from '../../../../../shared/utils';
 
 interface CardListItemProps {
   card: CardSummary;
@@ -17,7 +18,7 @@ export const CardListItem: React.FC<CardListItemProps> = ({ card }) => {
   const [imageError, setImageError] = useState(false);
 
   const handleClick = () => {
-    navigate(`/cards/${card.cardId}`);
+    navigate(`/cards/${canonicalCardIdForUrl(card.cardId)}`);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {

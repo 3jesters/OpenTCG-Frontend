@@ -128,8 +128,8 @@ The frontend connects to the OpenTCG Backend API:
 // Search cards
 GET /cards/search?query=pikachu&cardType=POKEMON&limit=50
 
-// Get card by ID
-GET /cards/:cardId
+// Get card by ID (full details for one card)
+GET /cards/:cardId   // cardId format: {author}-{setName}-v{version}-{cardName}--{cardNumber}
 
 // Get cards from set
 GET /cards/sets/:author/:setName/v:version
@@ -141,7 +141,8 @@ GET /cards/sets
 POST /cards/load
 ```
 
-See the [API Documentation](../../docs/API.md) for complete details.
+- [Get full details for one card](docs/GET-CARD-BY-ID.md) – `GET /cards/:cardId` (cardId format, response shape, 404)
+- [API Documentation](../../docs/API.md) – complete API details
 
 ## 🎯 Key Features
 

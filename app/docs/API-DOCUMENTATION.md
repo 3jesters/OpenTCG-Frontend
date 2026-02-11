@@ -57,51 +57,36 @@ const results = await searchCards({
 
 ### 2. **Get Card by ID** 🃏
 
-Get detailed information about a specific card.
+Get full details for a single card by its unique `cardId`.
 
 **Endpoint:** `GET /cards/:cardId`
 
 **Path Parameters:**
-- `cardId` (string, required) - Unique card identifier
-  - Format: `{author}-{setName}-v{version}-{cardName}-{cardNumber}`
-  - Example: `pokemon-base-set-v1.0-pikachu-25`
+- `cardId` (string, required) – Unique card identifier
+  - Format: `{author}-{setName}-v{version}-{cardName}--{cardNumber}` (double dash before card number)
+  - Example: `pokemon-base-set-v1.0-blastoise--2`, `pokemon-base-set-v1.0-alakazam--1`
+  - The server normalizes small formatting differences.
 
-**Response Type:** `CardDetail`
-```typescript
-{
-  cardId: string;
-  instanceId: string;
-  name: string;
-  cardNumber: string;
-  setName: string;
-  cardType: CardType;
-  pokemonType?: PokemonType;
-  rarity: Rarity;
-  hp?: number;
-  stage?: EvolutionStage;
-  imageUrl: string;
-  artist?: string;
-  description?: string;
-  attacks?: Attack[];
-  abilities?: Ability[];
-  weakness?: Weakness;
-  resistance?: Resistance;
-  retreatCost?: number;
-  // ... more fields
-}
-```
+**Response:** `200 OK` with a single card detail object, or `404 Not Found` if no card matches.
 
 **Example Request:**
 ```http
-GET /api/v1/cards/pokemon-base-set-v1.0-pikachu-25
+GET /api/v1/cards/pokemon-base-set-v1.0-blastoise--2
 ```
 
 **Implementation:**
 ```typescript
 import { getCardById } from '@/features/cards/infrastructure/api/cardsApi';
+import { useCardDetail } from '@/features/cards/application/hooks/useCards';
 
-const card = await getCardById('pokemon-base-set-v1.0-pikachu-25');
+// Hook (e.g. in CardDetailPage)
+const { data: card, isLoading, error } = useCardDetail(cardId);
+
+// Or direct API call
+const card = await getCardById('pokemon-base-set-v1.0-blastoise--2');
 ```
+
+**Full spec:** See [GET-CARD-BY-ID.md](./GET-CARD-BY-ID.md) for cardId format, response shape, Pokémon/Trainer/Energy fields, and 404 handling.
 
 ---
 

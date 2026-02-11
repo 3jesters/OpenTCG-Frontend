@@ -7,6 +7,7 @@ import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDeck, useDeckCards } from '../../application/hooks';
 import { ROUTES } from '../../../../shared/constants';
+import { canonicalCardIdForUrl } from '../../../../shared/utils';
 
 export const DeckDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -43,7 +44,7 @@ export const DeckDetailPage: React.FC = () => {
   };
 
   const handleCardClick = (cardId: string) => {
-    navigate(ROUTES.CARD_DETAIL(cardId));
+    navigate(ROUTES.CARD_DETAIL(canonicalCardIdForUrl(cardId)));
   };
 
   // Loading state
