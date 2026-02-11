@@ -21,6 +21,10 @@ COPY . .
 ARG REACT_APP_API_BASE_URL=/api/v1
 ENV REACT_APP_API_BASE_URL=$REACT_APP_API_BASE_URL
 
+# Serve app at root; use / so asset paths are absolute (/static/...) and work on all routes
+ARG PUBLIC_URL=/
+ENV PUBLIC_URL=$PUBLIC_URL
+
 # Build the React app
 RUN npm run build
 
